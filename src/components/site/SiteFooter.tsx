@@ -39,7 +39,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-metal px-6 py-6 text-center text-xs text-ink-muted">
-        © {new Date().getFullYear()} Ets. Joseph Abou Diwan · <Link to="/admin" className="hover:underline">Staff</Link>
+        © {new Date().getFullYear()} Ets. Joseph Abou Diwan
       </div>
     </footer>
   );
