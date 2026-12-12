@@ -1,23 +1,63 @@
 import { Link } from "@tanstack/react-router";
-import { formatPrice, type Product } from "@/lib/site";
+import { ArrowUpRight } from "lucide-react";
+import { ListingPhoto, PhotoUnavailable } from "./ListingPhoto";
+import { useState } from "react";
+import { formatPrice, listingPhotos, type Product } from "@/lib/site";
 
 export function ProductCard({ p }: { p: Product }) {
-  const img = p.images[0];
+  const [failed, setFailed] = useState<string[]>([]);
+  const img = listingPhotos(p.images).find((url) => url && !failed.includes(url));
+  const specs = [
+    p.year,
+    p.engine_cc && `${p.engine_cc} cc`,
+    p.mileage_km != null && `${p.mileage_km.toLocaleString("en-US")} km`,
+  ].filter(Boolean);
   return (
-    <Link to="/inventory/$slug" params={{ slug: p.slug }} className="group block overflow-hidden border border-border bg-card transition-shadow hover:shadow-xl">
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        {img && <img src={img} alt={p.title} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
-        <span className="absolute left-3 top-3 bg-ink px-2 py-1 font-display text-[10px] tracking-[0.2em] text-ink-foreground">{p.condition}</span>
-        {p.status !== "available" && (
-          <span className="absolute right-3 top-3 bg-accent px-2 py-1 font-display text-[10px] tracking-[0.2em] text-accent-foreground">{p.status}</span>
+    <Link
+      to="/inventory/$slug"
+      params={{ slug: p.slug }}
+      className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-black/10 bg-card transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+    >
+      <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-secondary">
+        {img ? (
+          <ListingPhoto
+            src={img}
+            onFailure={() => setFailed((prev) => [...prev, img])}
+            className="absolute size-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <PhotoUnavailable />
         )}
+        <div className="absolute inset-x-4 top-4 flex justify-between text-xs font-semibold">
+          {p.condition && (
+            <span className="rounded-full bg-ink/90 px-3 py-1.5 text-white">{p.condition}</span>
+          )}
+          {p.status !== "available" && (
+            <span className="rounded-full bg-accent px-3 py-1.5 text-white capitalize">
+              {p.status}
+            </span>
+          )}
+        </div>
       </div>
-      <div className="p-5">
-        <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">{p.brand} · {p.year}</p>
-        <h3 className="mt-1 truncate font-display text-xl">{p.title}</h3>
-        <div className="mt-3 flex items-end justify-between gap-2">
-          <span className="font-display text-2xl">{formatPrice(p)}</span>
-          <span className="text-xs text-muted-foreground">{p.engine_cc ? `${p.engine_cc} cc` : ""}{p.mileage_km != null ? ` · ${p.mileage_km.toLocaleString()} km` : ""}</span>
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <p
+          className="text-xs font-semibold tracking-widest text-muted-foreground uppercase"
+          dir="auto"
+        >
+          {p.brand}
+        </p>
+        <h3
+          className="mt-1 font-display text-2xl leading-tight wrap-anywhere lg:text-3xl"
+          dir="auto"
+        >
+          {p.title}
+        </h3>
+        <p className="mt-2 mb-5 text-sm text-muted-foreground">{specs.join("  ·  ")}</p>
+        <div className="mt-auto flex items-center justify-between gap-2 border-t pt-4">
+          <span className="text-xl font-bold tracking-tight">{formatPrice(p)}</span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary transition-colors group-hover:bg-accent group-hover:text-white">
+            <ArrowUpRight size={18} />
+          </span>
         </div>
       </div>
     </Link>

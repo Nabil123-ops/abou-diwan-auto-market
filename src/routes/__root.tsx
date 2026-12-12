@@ -17,7 +17,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { IntroLoader } from "@/components/site/IntroLoader";
-import { WhatsAppFab } from "@/components/site/WhatsAppFab";
 
 function NotFoundComponent() {
   return (
@@ -88,10 +87,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Ets. Joseph Abou Diwan — Motorcycles, Sales & Repairs since 2006" },
-      { name: "description", content: "New and used motorcycles, ATVs, trade-ins and repairs in Mansourieh, Lebanon. Since 2006." },
+      {
+        name: "description",
+        content:
+          "New and used motorcycles, ATVs, trade-ins and repairs in Mansourieh, Lebanon. Since 2006.",
+      },
       { name: "author", content: "Ets. Joseph Abou Diwan" },
       { property: "og:title", content: "Ets. Joseph Abou Diwan" },
-      { property: "og:description", content: "New and used motorcycles, trade-ins and repairs since 2006." },
+      {
+        property: "og:description",
+        content: "New and used motorcycles, trade-ins and repairs since 2006.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -101,9 +107,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Oswald:wght@400;500;600;700&display=swap" },
     ],
   }),
   shellComponent: RootShell,
@@ -134,12 +137,17 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       {!isAdmin && <IntroLoader />}
+      <a
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:p-3"
+        href="#main"
+      >
+        Skip to content
+      </a>
       {!isAdmin && <SiteHeader />}
-      <main className="min-h-[60vh]">
+      <main id="main" className="min-h-[60vh]">
         <Outlet />
       </main>
       {!isAdmin && <SiteFooter />}
-      {!isAdmin && <WhatsAppFab />}
       <Toaster />
     </QueryClientProvider>
   );

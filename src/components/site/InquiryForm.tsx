@@ -8,20 +8,39 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-export type ExtraField = { name: string; label: string; type?: string; options?: string[]; required?: boolean };
+export type ExtraField = {
+  name: string;
+  label: string;
+  type?: string;
+  options?: string[];
+  required?: boolean;
+};
 
 export function InquiryForm({
-  kind, productId, extra = [], messageLabel = "Message", submitLabel = "Send request", header,
+  kind,
+  productId,
+  extra = [],
+  messageLabel = "Message",
+  submitLabel = "Send request",
+  header,
 }: {
-  kind: InquiryInput["kind"]; productId?: string; extra?: ExtraField[]; messageLabel?: string; submitLabel?: string; header?: ReactNode;
+  kind: InquiryInput["kind"];
+  productId?: string;
+  extra?: ExtraField[];
+  messageLabel?: string;
+  submitLabel?: string;
+  header?: ReactNode;
 }) {
   const send = useServerFn(submitInquiry);
   const [err, setErr] = useState<string | null>(null);
-  const m = useMutation({ mutationFn: send, onError: (e) => setErr(e instanceof Error ? e.message : "Something went wrong") });
+  const m = useMutation({
+    mutationFn: send,
+    onError: (e) => setErr(e instanceof Error ? e.message : "Something went wrong"),
+  });
 
   if (m.isSuccess) {
     return (
-      <div className="border border-border bg-card p-10 text-center">
+      <div className="rounded-xl border border-border bg-card shadow-sm p-10 text-center">
         <CheckCircle2 className="mx-auto h-12 w-12" />
         <p className="mt-4 font-display text-2xl">Request received</p>
         <p className="mt-2 text-muted-foreground">Thank you — our team will contact you shortly.</p>
@@ -31,13 +50,16 @@ export function InquiryForm({
 
   return (
     <form
-      className="space-y-4 border border-border bg-card p-6 sm:p-8"
+      className="space-y-5 rounded-xl border border-border bg-card shadow-sm p-6 sm:p-8"
       onSubmit={(e) => {
         e.preventDefault();
         setErr(null);
         const fd = new FormData(e.currentTarget);
         const details: Record<string, string> = {};
-        for (const f of extra) { const v = String(fd.get(f.name) ?? "").trim(); if (v) details[f.label] = v; }
+        for (const f of extra) {
+          const v = String(fd.get(f.name) ?? "").trim();
+          if (v) details[f.label] = v;
+        }
         const payload: InquiryInput = {
           kind,
           name: String(fd.get("name") ?? ""),
@@ -52,29 +74,91 @@ export function InquiryForm({
     >
       {header}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><Label htmlFor="name">Full name *</Label><Input id="name" name="name" required maxLength={100} className="mt-1 h-12" /></div>
-        <div><Label htmlFor="phone">Phone / WhatsApp *</Label><Input id="phone" name="phone" type="tel" required maxLength={30} className="mt-1 h-12" /></div>
+        <div>
+          <Label htmlFor="name">Full name *</Label>
+          <Input
+            id="name"
+            name="name"
+            autoComplete="name"
+            minLength={2}
+            required
+            maxLength={100}
+            className="mt-2 h-12"
+          />
+        </div>
+        <div>
+          <Label htmlFor="phone">Phone / WhatsApp *</Label>
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            minLength={6}
+            required
+            maxLength={30}
+            className="mt-2 h-12"
+          />
+        </div>
       </div>
-      <div><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" maxLength={255} className="mt-1 h-12" /></div>
+      <div>
+        <Label htmlFor="email">Email</Label>
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={255}
+          className="mt-2 h-12"
+        />
+      </div>
       {extra.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2">
           {extra.map((f) => (
             <div key={f.name}>
-              <Label htmlFor={f.name}>{f.label}{f.required ? " *" : ""}</Label>
+              <Label htmlFor={f.name}>
+                {f.label}
+                {f.required ? " *" : ""}
+              </Label>
               {f.options ? (
-                <select id={f.name} name={f.name} required={f.required} className="mt-1 h-12 w-full border border-input bg-background px-3 text-sm">
-                  {f.options.map((o) => <option key={o}>{o}</option>)}
+                <select
+                  id={f.name}
+                  name={f.name}
+                  required={f.required}
+                  className="mt-2 h-12 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  {f.options.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
                 </select>
               ) : (
-                <Input id={f.name} name={f.name} type={f.type ?? "text"} required={f.required} maxLength={300} className="mt-1 h-12" />
+                <Input
+                  id={f.name}
+                  name={f.name}
+                  type={f.type ?? "text"}
+                  required={f.required}
+                  maxLength={300}
+                  className="mt-2 h-12"
+                />
               )}
             </div>
           ))}
         </div>
       )}
-      <div><Label htmlFor="message">{messageLabel}</Label><Textarea id="message" name="message" rows={4} maxLength={2000} className="mt-1" /></div>
-      {err && <p className="text-sm text-destructive">{err}</p>}
-      <Button type="submit" size="lg" disabled={m.isPending} className="h-12 w-full font-display tracking-widest">
+      <div>
+        <Label htmlFor="message">{messageLabel}</Label>
+        <Textarea id="message" name="message" rows={4} maxLength={2000} className="mt-2" />
+      </div>
+      {err && (
+        <p role="alert" className="text-sm text-destructive">
+          {err}
+        </p>
+      )}
+      <Button
+        type="submit"
+        size="lg"
+        disabled={m.isPending}
+        className="h-13 w-full bg-accent font-semibold hover:bg-ink"
+      >
         {m.isPending ? "Sending…" : submitLabel}
       </Button>
     </form>
