@@ -1,0 +1,1 @@
+create policy "anyone submit inquiry" on public.inquiries for insert to anon, authenticated with check (status = 'new' and staff_notes is null);
