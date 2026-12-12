@@ -16,6 +16,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { SavedBikes } from "@/components/site/SavedBikes";
 import { IntroLoader } from "@/components/site/IntroLoader";
 
 function NotFoundComponent() {
@@ -80,32 +81,19 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Ets. Joseph Abou Diwan — Motorcycles, Sales & Repairs since 2006" },
-      {
-        name: "description",
-        content:
-          "New and used motorcycles, ATVs, trade-ins and repairs in Mansourieh, Lebanon. Since 2006.",
-      },
+      { name: "theme-color", content: "#101012" },
       { name: "author", content: "Ets. Joseph Abou Diwan" },
-      { property: "og:title", content: "Ets. Joseph Abou Diwan" },
-      {
-        property: "og:description",
-        content: "New and used motorcycles, trade-ins and repairs since 2006.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Motorcycles in Lebanon | Ets. Joseph Abou Diwan" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "sitemap", type: "application/xml", href: "/sitemap.xml" },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
@@ -136,18 +124,20 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      {!isAdmin && <IntroLoader />}
+      <IntroLoader />
       <a
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:p-3"
         href="#main"
       >
         Skip to content
       </a>
-      {!isAdmin && <SiteHeader />}
-      <main id="main" className="min-h-[60vh]">
-        <Outlet />
-      </main>
-      {!isAdmin && <SiteFooter />}
+      <SavedBikes>
+        {!isAdmin && <SiteHeader />}
+        <main id="main" className="min-h-[60vh]">
+          <Outlet />
+        </main>
+        {!isAdmin && <SiteFooter />}
+      </SavedBikes>
       <Toaster />
     </QueryClientProvider>
   );

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
 import { submitInquiry, type InquiryInput } from "@/lib/inquiries.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,8 @@ export type ExtraField = {
   label: string;
   type?: string;
   options?: string[];
+  value?: string;
+  onChange?: (value: string) => void;
   required?: boolean;
 };
 
@@ -40,7 +42,7 @@ export function InquiryForm({
 
   if (m.isSuccess) {
     return (
-      <div className="rounded-xl border border-border bg-card shadow-sm p-10 text-center">
+      <div role="status" className="inquiry-panel rounded-2xl border bg-card p-10 text-center">
         <CheckCircle2 className="mx-auto h-12 w-12" />
         <p className="mt-4 font-display text-2xl">Request received</p>
         <p className="mt-2 text-muted-foreground">Thank you — our team will contact you shortly.</p>
@@ -50,7 +52,7 @@ export function InquiryForm({
 
   return (
     <form
-      className="space-y-5 rounded-xl border border-border bg-card shadow-sm p-6 sm:p-8"
+      className="inquiry-panel space-y-5 rounded-2xl border border-black/10 bg-card p-5 sm:p-9"
       onSubmit={(e) => {
         e.preventDefault();
         setErr(null);
@@ -123,6 +125,8 @@ export function InquiryForm({
                 <select
                   id={f.name}
                   name={f.name}
+                  value={f.value}
+                  onChange={(e) => f.onChange?.(e.target.value)}
                   required={f.required}
                   className="mt-2 h-12 w-full rounded-md border border-input bg-background px-3 text-sm"
                 >
@@ -135,6 +139,7 @@ export function InquiryForm({
                   id={f.name}
                   name={f.name}
                   type={f.type ?? "text"}
+                  min={f.type === "number" ? 0 : undefined}
                   required={f.required}
                   maxLength={300}
                   className="mt-2 h-12"
@@ -159,7 +164,17 @@ export function InquiryForm({
         disabled={m.isPending}
         className="h-13 w-full bg-accent font-semibold hover:bg-ink"
       >
-        {m.isPending ? "Sending…" : submitLabel}
+        {m.isPending ? (
+          <>
+            <LoaderCircle className="animate-spin" />
+            Sending…
+          </>
+        ) : (
+          <>
+            {submitLabel}
+            <ArrowRight />
+          </>
+        )}
       </Button>
     </form>
   );

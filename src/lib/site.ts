@@ -53,6 +53,7 @@ export const productQuery = (slug: string) =>
         .from("products")
         .select("*")
         .eq("slug", slug)
+        .neq("status", "draft")
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -69,6 +70,16 @@ export function whatsappLink(number: string | undefined, text: string): string |
   const digits = (number ?? "").replace(/\D/g, "");
   if (!digits) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+/** Preserve international prefixes and expand locally entered Lebanese numbers. */
+export function inquiryNumber(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (phone.trim().startsWith("+")) return digits;
+  if (/^0?3\d{6}$/.test(digits) || /^0?[78]\d{7}$/.test(digits))
+    return "961" + digits.replace(/^0/, "");
+  return digits;
 }
 
 export function slugify(s: string): string {
@@ -126,4 +137,23 @@ export function listingPhotos(images: string[]) {
   const wrapped = ids.every((value, i) => value < firstId && (i < 2 || value > ids[i - 1]!));
   if (!wrapped || (ids.length > 1 && ids[0]! >= ids.at(-1)!)) return images;
   return [...rest, first];
+}
+
+const covers: Record<string, string> = {
+  "new-motorcycles": "/showroom/new-motorcycles.webp",
+  "used-motorcycles": "/showroom/used-motorcycles.webp",
+  atvs: "/showroom/atvs.webp",
+  accessories: "/showroom/accessories.webp",
+  "spare-parts": "/showroom/spare-parts.webp",
+};
+
+export function categoryCover(c: Category, products: Product[]) {
+  const product = products.find(
+    (p) => p.category_id === c.id && p.status !== "draft" && p.images.length,
+  );
+  return (
+    c.image_url ||
+    covers[c.slug] ||
+    (product ? listingImageUrl(listingPhotos(product.images)[0]!) : "/showroom/lineup.webp")
+  );
 }

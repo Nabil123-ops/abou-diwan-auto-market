@@ -86,7 +86,10 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-metal px-6 py-6 text-center text-xs text-ink-muted">
-        © {new Date().getFullYear()} Ets. Joseph Abou Diwan
+        © {new Date().getFullYear()} Ets. Joseph Abou Diwan{" "}
+        <Link className="ml-3 hover:text-white" to="/admin">
+          Staff sign-in
+        </Link>
       </div>
     </footer>
   );

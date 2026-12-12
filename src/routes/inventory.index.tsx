@@ -1,9 +1,11 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { useMemo, useState, useEffect } from "react";
 import { PageHero } from "@/components/site/PageHero";
-import { Search, ArrowUpRight } from "lucide-react";
+import { useSaved } from "@/hooks/use-saved";
+import { Search, ArrowUpRight, Heart } from "lucide-react";
 import { categoriesQuery, productsQuery, settingsQuery, whatsappLink } from "@/lib/site";
 import { ProductCard } from "@/components/site/ProductCard";
 import { Input } from "@/components/ui/input";
@@ -14,27 +16,12 @@ const searchSchema = z.object({
   brand: z.string().optional(),
   condition: z.string().optional(),
   sort: z.string().optional(),
+  saved: z.boolean().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/inventory/")({
   validateSearch: searchSchema,
-  head: () => ({
-    meta: [
-      { title: "Motorcycles for sale — Ets. Joseph Abou Diwan" },
-      {
-        name: "description",
-        content:
-          "Browse our full inventory of new and used motorcycles, scooters and ATVs with prices.",
-      },
-      { property: "og:title", content: "Motorcycles for sale — Ets. Joseph Abou Diwan" },
-      {
-        property: "og:description",
-        content: "New and used motorcycles, scooters and ATVs with prices.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => pageHead("/inventory"),
   loader: async ({ context: { queryClient } }) => {
     await Promise.all([
       queryClient.ensureQueryData(productsQuery()),
@@ -46,6 +33,7 @@ export const Route = createFileRoute("/inventory/")({
 
 function Inventory() {
   const search = Route.useSearch();
+  const { ids } = useSaved();
   const navigate = Route.useNavigate();
   const { data: products } = useSuspenseQuery(productsQuery());
   const { data: categories } = useSuspenseQuery(categoriesQuery());
@@ -72,6 +60,7 @@ function Inventory() {
     const q = (search.q ?? "").trim().toLowerCase();
     let l = products.filter(
       (p) =>
+        (!search.saved || ids.includes(p.id)) &&
         (!cat || p.category_id === cat.id) &&
         (!search.brand || p.brand === search.brand) &&
         (!search.condition || p.condition === search.condition) &&
@@ -84,7 +73,7 @@ function Inventory() {
       l = [...l].sort((a, b) => Number(b.price ?? 0) - Number(a.price ?? 0));
     if (search.sort === "year_desc") l = [...l].sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
     return l;
-  }, [products, cat, search]);
+  }, [products, cat, search, ids]);
 
   const wa = whatsappLink(
     settings?.["whatsapp"],
@@ -94,7 +83,11 @@ function Inventory() {
   const filtered = Object.values(search).some(Boolean);
   return (
     <div>
-      <PageHero eyebrow="Showroom" title={cat?.name ?? "All inventory"}>
+      <PageHero
+        eyebrow="Showroom · Mansourieh"
+        title={search.saved ? "Saved bikes" : (cat?.name ?? "All inventory")}
+        text={cat?.description || "Explore new and used motorcycles, scooters and ATVs in Lebanon."}
+      >
         <nav aria-label="Categories" className="mt-8 flex flex-wrap gap-2">
           {[{ id: "all", slug: undefined, name: "All" }, ...categories].map((c) => {
             const active = cat ? cat.id === c.id : c.id === "all";
@@ -162,7 +155,15 @@ function Inventory() {
             <option value="year_desc">Newest year</option>
           </select>
         </div>
-        <div className="mt-7 flex items-center justify-between text-sm">
+        <div className="mt-6 flex flex-wrap items-center gap-4 text-sm">
+          <button
+            onClick={() => set({ saved: search.saved ? undefined : true })}
+            aria-pressed={!!search.saved}
+            className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 font-semibold transition hover:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+          >
+            <Heart className="size-4 text-accent" fill={search.saved ? "currentColor" : "none"} />
+            Saved ({products.filter((p) => ids.includes(p.id)).length})
+          </button>
           <p role="status" className="text-muted-foreground">
             {list.length} {list.length === 1 ? "result" : "results"}
           </p>
@@ -170,7 +171,7 @@ function Inventory() {
             <Link
               to="/inventory"
               search={{}}
-              className="font-semibold underline underline-offset-4"
+              className="ml-auto font-semibold underline underline-offset-4"
             >
               Clear filters
             </Link>
@@ -181,23 +182,35 @@ function Inventory() {
             <ProductCard key={p.id} p={p} />
           ))}
         </div>
-        {list.length === 0 && (
-          <div className="rounded-xl bg-secondary px-6 py-16 text-center">
-            <h2 className="race-title text-3xl">No listings found</h2>
-            <p className="mt-3 text-muted-foreground">
-              Ask our team about {cat?.name.toLowerCase() || "current availability"} or try another
-              filter.
+        {list.length === 0 && search.saved ? (
+          <div className="rounded-xl bg-secondary px-4 py-16 text-center">
+            <h2 className="race-title text-3xl">No saved bikes here</h2>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Use the heart on a listing to save it on this device.
             </p>
-            {wa ? (
-              <a className="action action-red mt-6" href={wa} target="_blank" rel="noreferrer">
-                Ask on WhatsApp <ArrowUpRight />
-              </a>
-            ) : (
-              <Link to="/contact" className="action action-red mt-6">
-                Contact us <ArrowUpRight />
-              </Link>
-            )}
+            <Link to="/inventory" search={{}} className="action action-red mt-6">
+              Browse all listings
+            </Link>
           </div>
+        ) : (
+          list.length === 0 && (
+            <div className="rounded-xl bg-secondary px-6 py-16 text-center">
+              <h2 className="race-title text-3xl">No listings found</h2>
+              <p className="mt-3 text-muted-foreground">
+                Ask our team about {cat?.name.toLowerCase() || "current availability"} or try
+                another filter.
+              </p>
+              {wa ? (
+                <a className="action action-red mt-6" href={wa} target="_blank" rel="noreferrer">
+                  Ask on WhatsApp <ArrowUpRight />
+                </a>
+              ) : (
+                <Link to="/contact" className="action action-red mt-6">
+                  Contact us <ArrowUpRight />
+                </Link>
+              )}
+            </div>
+          )
         )}
       </div>
     </div>

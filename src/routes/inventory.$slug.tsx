@@ -1,6 +1,8 @@
+import { listingHead } from "@/lib/seo";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
+import { SaveBike } from "@/components/site/SavedBikes";
 import { ListingGallery } from "@/components/site/ListingGallery";
 import {
   listingImageUrl,
@@ -22,29 +24,27 @@ export const Route = createFileRoute("/inventory/$slug")({
     ]);
     if (!p) throw notFound();
     const cover = listingPhotos(p.images)[0];
-    return { title: p.title, image: cover ? listingImageUrl(cover) : null, price: formatPrice(p) };
+    return {
+      title: p.title,
+      slug: p.slug,
+      image: cover ? listingImageUrl(cover) : null,
+      price: formatPrice(p),
+      amount: p.price_on_request ? null : p.price,
+      status: p.status,
+      year: p.year,
+      brand: p.brand,
+      condition: p.condition,
+    };
   },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-          { title: `${loaderData.title} — ${loaderData.price} | Ets. Joseph Abou Diwan` },
-          {
-            name: "description",
-            content: `${loaderData.title} for sale at Ets. Joseph Abou Diwan, Mansourieh. ${loaderData.price}.`,
-          },
-          { property: "og:title", content: `${loaderData.title} — ${loaderData.price}` },
-          { property: "og:description", content: "Available now at Ets. Joseph Abou Diwan." },
-          { property: "og:type", content: "product" },
-          { name: "twitter:card", content: "summary_large_image" },
-          ...(loaderData.image
-            ? [
-                { property: "og:image", content: loaderData.image },
-                { name: "twitter:image", content: loaderData.image },
-              ]
-            : []),
-        ]
-      : [{ title: "Motorcycle — Ets. Joseph Abou Diwan" }, { name: "robots", content: "noindex" }],
-  }),
+  head: ({ loaderData }) =>
+    loaderData
+      ? listingHead(loaderData)
+      : {
+          meta: [
+            { title: "Listing not found | Abou Diwan" },
+            { name: "robots", content: "noindex" },
+          ],
+        },
   notFoundComponent: () => (
     <div className="py-32 text-center">
       <p className="font-display text-4xl">Listing not found</p>
@@ -81,13 +81,23 @@ function Detail() {
     ["Mileage", p.mileage_km != null ? `${p.mileage_km.toLocaleString("en-US")} km` : null],
     ["Transmission", p.transmission],
     ["Stock #", p.stock_number],
-    ["Availability", p.status],
   ];
   return (
     <div className="page-width py-10">
-      <Link to="/inventory" className="text-sm font-semibold text-muted-foreground hover:underline">
-        ← All inventory
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link
+          to="/inventory"
+          className="text-sm font-semibold text-muted-foreground hover:underline"
+        >
+          ← All inventory
+        </Link>
+        <div className="flex items-center gap-3">
+          <Link to="/inventory" search={{ saved: true }} className="text-sm font-semibold">
+            Saved bikes
+          </Link>
+          <SaveBike title={p.title} id={p.id} />
+        </div>
+      </div>
       <div className="mt-6 grid items-start gap-10 lg:grid-cols-[3fr_2fr]">
         <ListingGallery key={slug} photos={listingPhotos(p.images)} title={p.title} />
         <div className="min-w-0 wrap-anywhere">
@@ -95,10 +105,22 @@ function Detail() {
             <span className="slashes" />
             {[p.brand, p.year].filter(Boolean).join(" · ")}
           </p>
-          <h1 dir="auto" className="mt-3 font-display text-4xl sm:text-5xl">
+          <h1 dir="auto" className="mt-3 race-title text-5xl sm:text-6xl">
             {p.title}
           </h1>
-          <p className="mt-4 text-3xl font-bold tracking-tight">{formatPrice(p)}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-4">
+            <p className="text-3xl font-bold tracking-tight">{formatPrice(p)}</p>
+            <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold capitalize">
+              <span
+                className={
+                  p.status === "available"
+                    ? "size-2 rounded-full bg-emerald-600"
+                    : "size-2 rounded-full bg-amber-600"
+                }
+              />
+              {p.status}
+            </span>
+          </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button asChild size="lg" className="h-13 flex-1 bg-accent hover:bg-ink">
               <a href="#book">Book a viewing</a>
@@ -112,12 +134,13 @@ function Detail() {
               </Button>
             )}
           </div>
-          <dl className="mt-8 divide-y divide-border border-y border-border">
+          <h2 className="mt-9 race-title text-2xl">Specifications</h2>
+          <dl className="mt-3 grid grid-cols-2 gap-2">
             {specs
               .filter(([, v]) => v != null && v !== "")
               .map(([k, v]) => (
-                <div key={k} className="flex justify-between py-3 text-sm">
-                  <dt className="text-muted-foreground">{k}</dt>
+                <div key={k} className="rounded-lg bg-secondary px-4 py-3 text-sm">
+                  <dt className="mb-1 text-xs text-muted-foreground">{k}</dt>
                   <dd className="font-medium">{v}</dd>
                 </div>
               ))}
@@ -129,10 +152,21 @@ function Detail() {
           )}
         </div>
       </div>
-      <div id="book" className="mx-auto mt-16 max-w-2xl scroll-mt-24">
-        <h2 className="mb-6 font-display text-3xl">Book a viewing or order</h2>
+      <div id="book" className="mx-auto mt-16 max-w-2xl">
         <InquiryForm
           kind="viewing"
+          header={
+            <div>
+              <p className="kicker mb-3">
+                <span className="slashes" />
+                Mansourieh showroom
+              </p>
+              <h2 className="race-title text-4xl">Book a viewing or order</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {p.title} · {formatPrice(p)}
+              </p>
+            </div>
+          }
           productId={p.id}
           extra={[{ name: "date", label: "Preferred date", type: "date" }]}
           submitLabel="Send request"

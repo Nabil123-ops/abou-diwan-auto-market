@@ -2,18 +2,14 @@ import { useState, useEffect } from "react";
 import { Logo } from "./Logo";
 
 export function IntroLoader() {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    try {
-      if (sessionStorage.getItem("intro-seen")) return;
-      sessionStorage.setItem("intro-seen", "1");
-    } catch {
+    const dismiss = () => setVisible(false);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      dismiss();
       return;
     }
-    setVisible(true);
-    const timeout = window.setTimeout(() => setVisible(false), 1250);
-    const dismiss = () => setVisible(false);
+    const timeout = window.setTimeout(dismiss, 1300);
     window.addEventListener("keydown", dismiss, { once: true });
     return () => {
       window.clearTimeout(timeout);
@@ -70,6 +66,10 @@ export function IntroLoader() {
       </div>
       <span className="race-title relative mt-6 text-3xl sm:text-4xl">
         Ets. Joseph Abou Diwan<span className="text-accent">.</span>
+      </span>
+      <span className="mt-6 flex items-center gap-3 text-[10px] font-semibold tracking-[.3em] uppercase">
+        <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-accent" />
+        Loading
       </span>
       <span className="absolute right-7 bottom-7 text-xs font-semibold tracking-widest uppercase">
         Skip →

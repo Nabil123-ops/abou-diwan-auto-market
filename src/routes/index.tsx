@@ -1,42 +1,20 @@
+import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { ShowroomHero } from "@/components/site/ShowroomHero";
-import { categoriesQuery, productsQuery, settingsQuery } from "@/lib/site";
+import { categoryCover, categoriesQuery, productsQuery, settingsQuery } from "@/lib/site";
 import { ProductCard } from "@/components/site/ProductCard";
 import { SocialLinks } from "@/components/site/SocialLinks";
-const covers: Record<string, string> = {
-  "new-motorcycles": "/showroom/new-motorcycles.webp",
-  "used-motorcycles": "/showroom/used-motorcycles.webp",
-  atvs: "/showroom/atvs.webp",
-  accessories: "/showroom/accessories.webp",
-  "spare-parts": "/showroom/spare-parts.webp",
-};
-
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Ets. Joseph Abou Diwan — Find your next motorcycle" },
-      {
-        name: "description",
-        content:
-          "Browse new and used motorcycles and ATVs, sell your bike, or book a repair. Mansourieh, Lebanon — since 2006.",
-      },
-      { property: "og:title", content: "Ets. Joseph Abou Diwan — Find your next motorcycle" },
-      {
-        property: "og:description",
-        content: "New and used motorcycles, trade-ins and repairs since 2006.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ loaderData }) => pageHead("/", loaderData),
   loader: async ({ context: { queryClient } }) => {
     await Promise.all([
       queryClient.ensureQueryData(productsQuery()),
       queryClient.ensureQueryData(categoriesQuery()),
       queryClient.ensureQueryData(settingsQuery()),
     ]);
+    return queryClient.getQueryData(settingsQuery().queryKey) ?? {};
   },
   component: Home,
 });
@@ -45,9 +23,10 @@ function Home() {
   const { data: products } = useSuspenseQuery(productsQuery());
   const { data: categories } = useSuspenseQuery(categoriesQuery());
   const { data: s } = useSuspenseQuery(settingsQuery());
+  const available = products.filter((p) => p.status === "available");
   const featured = [
-    ...products.filter((p) => p.featured),
-    ...products.filter((p) => !p.featured),
+    ...available.filter((p) => p.featured),
+    ...available.filter((p) => !p.featured),
   ].slice(0, 6);
   const countFor = (id: string) => products.filter((p) => p.category_id === id).length;
   return (
@@ -66,11 +45,7 @@ function Home() {
         <div className="category-grid">
           {categories.map((c) => {
             const count = countFor(c.id);
-            const img =
-              c.image_url ||
-              covers[c.slug] ||
-              products.find((p) => p.category_id === c.id)?.images[0] ||
-              "/showroom/lineup.webp";
+            const img = categoryCover(c, products);
             return (
               <Link
                 key={c.id}
@@ -174,6 +149,10 @@ function Home() {
         <div className="page-width grid gap-8 py-16 sm:grid-cols-2 lg:grid-cols-4">
           <div className="md:col-span-1">
             <h2 className="race-title text-4xl">Visit the showroom</h2>
+            <Link to="/contact" className="text-link mt-4">
+              Contact us
+              <ArrowUpRight />
+            </Link>
           </div>
           <div className="flex gap-3">
             <Clock className="mt-1 h-5 w-5 shrink-0" />
