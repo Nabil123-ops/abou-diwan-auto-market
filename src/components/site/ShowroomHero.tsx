@@ -86,7 +86,7 @@ export function ShowroomHero({ title }: { title: string | undefined }) {
             </div>
           </div>
           <div className="mt-7 flex flex-wrap items-center gap-6 lg:mt-9 lg:gap-9">
-            <Link to={slide.to} className="action champagne">
+            <Link to={slide.to} className="action action-red rounded-sm">
               {slide.action}
               <ArrowRight />
             </Link>

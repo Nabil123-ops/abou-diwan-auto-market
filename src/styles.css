@@ -84,9 +84,9 @@
 
 :root {
   --radius: 0.625rem;
-  --champagne: oklch(0.844 0.065 79);
-  --bronze: oklch(0.468 0.065 67);
-  --paper: oklch(0.973 0.008 83);
+  --accent-bright: oklch(0.66 0.225 25);
+  --accent-deep: oklch(0.5 0.195 26);
+  --paper: oklch(0.973 0.002 260);
   --background: oklch(0.992 0 0);
   --foreground: oklch(0.2 0.005 260);
   --card: oklch(1 0 0);
@@ -215,7 +215,7 @@
     bottom: 0;
     inset-inline: 0;
     height: 2px;
-    background: var(--champagne);
+    background: var(--accent);
     transform: scaleX(0);
     transition: transform 0.25s;
   }
@@ -284,7 +284,7 @@
   }
   .showcase em,
   .dark-feature h1 em {
-    color: var(--champagne);
+    color: var(--accent-bright);
   }
   .eyeline {
     display: flex;
@@ -295,7 +295,7 @@
     line-height: 1.5;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--champagne);
+    color: var(--accent-bright);
   }
   .eyeline::before {
     content: "";
@@ -309,7 +309,7 @@
     overflow-wrap: anywhere;
   }
   .hero-description {
-    color: oklch(0.86 0.005 80);
+    color: oklch(0.86 0.005 260);
     font-size: clamp(0.92rem, 1.12vw, 1.15rem);
     max-width: 27em;
     line-height: 1.65;
@@ -329,14 +329,6 @@
   .subtle-link:hover svg {
     transform: translate(2px, -2px);
   }
-  .action.champagne {
-    background: var(--champagne);
-    color: var(--ink);
-    border-radius: 0.25rem;
-  }
-  .action.champagne:hover {
-    background: var(--paper);
-  }
   .chapters {
     display: flex;
     gap: clamp(1rem, 3.25vw, 4rem);
@@ -345,7 +337,7 @@
     display: flex;
     align-items: center;
     gap: 0.7rem;
-    color: oklch(0.79 0.004 80);
+    color: oklch(0.79 0.004 260);
     height: 3rem;
     font-size: 0.83rem;
     font-weight: 500;
@@ -363,7 +355,7 @@
     bottom: 0;
     inset-inline: 0;
     height: 1px;
-    background: var(--champagne);
+    background: var(--accent);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.35s;
@@ -372,7 +364,7 @@
     color: white;
   }
   .chapters button[aria-pressed="true"] span {
-    color: var(--champagne);
+    color: var(--accent-bright);
   }
   .chapters button[aria-pressed="true"]::after {
     transform: none;
@@ -892,7 +884,7 @@
   }
   .finder {
     background: var(--paper);
-    border-bottom: 1px solid oklch(0.9 0.011 84);
+    border-bottom: 1px solid oklch(0.9 0.004 260);
   }
   .finder form {
     display: grid;
@@ -903,12 +895,12 @@
   .finder label {
     font-size: 0.625rem;
     font-weight: 650;
-    color: var(--bronze);
+    color: var(--accent-deep);
     text-transform: uppercase;
     letter-spacing: 0.16em;
     padding-inline: 3vw;
     position: relative;
-    border-left: 1px solid oklch(0.82 0.014 80);
+    border-left: 1px solid oklch(0.82 0.006 260);
   }
   .finder label:first-child {
     padding-left: 0;
@@ -1027,8 +1019,7 @@
   border-radius: 0.25rem;
 }
 .contact-form button:hover {
-  background: var(--champagne);
-  color: var(--ink);
+  background: var(--accent);
 }
 @layer components {
   .story-feature {

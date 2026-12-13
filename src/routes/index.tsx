@@ -135,7 +135,7 @@ function Home() {
           className="aspect-[4/3] w-full rounded-sm object-cover"
         />
         <div>
-          <p className="eyeline text-[var(--bronze)]">Ets. Joseph Abou Diwan</p>
+          <p className="eyeline text-[var(--accent-deep)]">Ets. Joseph Abou Diwan</p>
           <h2 className="display mt-4 text-5xl sm:text-6xl">
             Since <em>2006</em>
           </h2>

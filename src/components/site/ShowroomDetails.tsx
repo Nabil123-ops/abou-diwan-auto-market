@@ -43,7 +43,7 @@ export function ShowroomDetails({ settings: s }: { settings: Settings }) {
   return (
     <div className="page-width section-space grid items-center gap-10 md:grid-cols-[1fr_1.2fr] lg:gap-[7vw]">
       <div>
-        <p className="eyeline text-[var(--bronze)]">Plan your visit</p>
+        <p className="eyeline text-[var(--accent-deep)]">Plan your visit</p>
         <h2 className="display mt-4 text-4xl lg:text-5xl">
           Our <em>showroom</em>
         </h2>
@@ -53,7 +53,7 @@ export function ShowroomDetails({ settings: s }: { settings: Settings }) {
         </p>
         {s["maps"] && (
           <a
-            className="subtle-link text-[var(--bronze)]"
+            className="subtle-link text-[var(--accent-deep)]"
             href={s["maps"]}
             target="_blank"
             rel="noreferrer"
@@ -96,7 +96,11 @@ export function ShowroomDetails({ settings: s }: { settings: Settings }) {
             alt="Classic motorcycle in the showroom"
           />
           {coords && (
-            <button type="button" className="action champagne" onClick={() => showMap(true)}>
+            <button
+              type="button"
+              className="action action-red rounded-sm"
+              onClick={() => showMap(true)}
+            >
               <MapPin />
               Show interactive map
             </button>

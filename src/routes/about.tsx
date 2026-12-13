@@ -29,7 +29,7 @@ function About() {
             A motorcycle showroom and workshop in Mansourieh, serving riders across Lebanon since
             2006.
           </p>
-          <Link to="/contact" className="action champagne mt-8">
+          <Link to="/contact" className="action action-red rounded-sm mt-8">
             Plan a visit <ArrowUpRight />
           </Link>
         </div>
@@ -45,7 +45,7 @@ function About() {
             />
           </div>
           <div>
-            <p className="eyeline text-[var(--bronze)]">Our story</p>
+            <p className="eyeline text-[var(--accent-deep)]">Our story</p>
             <h2 className="display mt-5 text-5xl lg:text-6xl">
               Since <em>2006</em>
             </h2>
@@ -61,7 +61,7 @@ function About() {
               {s["maps"] && (
                 <a
                   href={s["maps"]}
-                  className="subtle-link text-[var(--bronze)]"
+                  className="subtle-link text-[var(--accent-deep)]"
                   target="_blank"
                   rel="noreferrer"
                 >

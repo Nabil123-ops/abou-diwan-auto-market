@@ -35,7 +35,12 @@ function Contact() {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               {chat && (
-                <a href={chat} target="_blank" rel="noreferrer" className="action champagne">
+                <a
+                  href={chat}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="action action-red rounded-sm"
+                >
                   <WhatsAppIcon />
                   WhatsApp
                 </a>
@@ -47,7 +52,7 @@ function Contact() {
                 </a>
               )}
             </div>
-            <a className="subtle-link mt-4 text-[var(--champagne)] lg:mt-12" href="#visit">
+            <a className="subtle-link mt-4 text-[var(--accent-bright)] lg:mt-12" href="#visit">
               Hours & directions <ArrowDown size={16} />
             </a>
           </div>
