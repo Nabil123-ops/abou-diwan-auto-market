@@ -97,11 +97,11 @@
   --secondary-foreground: oklch(0.14 0 0);
   --muted: oklch(0.958 0.002 260);
   --muted-foreground: oklch(0.48 0.005 260);
-  --accent: oklch(0.46 0.175 22);
-  --accent-deep: oklch(0.396 0.15 22);
-  /* Larger headings can carry a deeper crimson than small text on dark photographs. */
-  --accent-display: oklch(0.563 0.199 22);
-  --accent-bright: oklch(0.635 0.195 22);
+  --accent: oklch(0.585 0.204 24);
+  --accent-deep: oklch(0.505 0.174 23);
+  /* Use lighter reds for headings and small text over dark photographs. */
+  --accent-display: oklch(0.663 0.202 24);
+  --accent-bright: oklch(0.7 0.179 23);
   --accent-foreground: oklch(0.99 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
