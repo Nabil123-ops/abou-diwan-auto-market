@@ -2,6 +2,7 @@ import { pageHead } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
+import { InventoryFinder } from "@/components/site/InventoryFinder";
 import { ShowroomHero } from "@/components/site/ShowroomHero";
 import { categoryCover, categoriesQuery, productsQuery, settingsQuery } from "@/lib/site";
 import { ProductCard } from "@/components/site/ProductCard";
@@ -30,16 +31,16 @@ function Home() {
   ].slice(0, 6);
   const countFor = (id: string) => products.filter((p) => p.category_id === id).length;
   return (
-    <>
+    <div className="showroom-page">
       <ShowroomHero title={s["hero_title"]} />
+      <InventoryFinder products={products} categories={categories} />
       <section id="categories" className="page-width section-space">
-        <div className="section-heading">
-          <h2>
-            <span className="slashes" />
-            Shop by category
+        <div className="flex items-center justify-between gap-4 mb-7">
+          <h2 className="display section-title">
+            The <em>collection</em>
           </h2>
           <Link to="/inventory" className="text-link">
-            View all <ArrowRight />
+            All categories <ArrowRight />
           </Link>
         </div>
         <div className="category-grid">
@@ -56,7 +57,7 @@ function Home() {
                 <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" />
                 <ArrowUpRight className="absolute top-4 right-4 size-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
                 <div className="relative">
-                  <h3 className="race-title text-[clamp(1.3rem,1.8vw,2rem)] leading-tight">
+                  <h3 className="text-[clamp(1.1rem,1.45vw,1.6rem)] font-medium tracking-tight leading-tight">
                     {c.name}
                   </h3>
                   <span className="mt-1 block text-xs font-medium text-white/75">
@@ -71,15 +72,14 @@ function Home() {
         </div>
       </section>
       {featured.length > 0 && (
-        <section className="bg-secondary">
+        <section className="bg-[var(--paper)]">
           <div className="page-width section-space">
-            <div className="section-heading">
-              <h2>
-                <span className="slashes" />
-                Featured inventory
+            <div className="flex items-center justify-between gap-4 mb-7">
+              <h2 className="display section-title">
+                Featured <em>inventory</em>
               </h2>
               <Link to="/inventory" className="text-link">
-                View all <ArrowRight />
+                All listings <ArrowRight />
               </Link>
             </div>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -88,7 +88,7 @@ function Home() {
               ))}
             </div>
             <div className="mt-10 text-center">
-              <Link to="/inventory" className="action bg-ink text-white hover:bg-accent">
+              <Link to="/inventory" className="action bg-ink text-white hover:bg-metal">
                 All {products.length} listings <ArrowRight />
               </Link>
             </div>
@@ -117,7 +117,7 @@ function Home() {
               alt=""
             />
             <div className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/40 to-transparent" />
-            <h2 className="race-title text-4xl lg:text-6xl">{x.title}</h2>
+            <h2 className="display section-title">{x.title}</h2>
             <span className="text-link mt-4">
               {x.action}
               <ArrowUpRight />
@@ -128,16 +128,17 @@ function Home() {
       <section className="page-width section-space grid items-center gap-10 md:grid-cols-2 lg:gap-20">
         <img
           src="/showroom/workshop.webp"
-          alt="Mechanic working on a motorcycle"
+          width="640"
+          height="640"
+          alt="Mechanic servicing a motorcycle engine"
           loading="lazy"
-          className="aspect-[4/3] w-full rounded-xl object-cover"
+          className="aspect-[4/3] w-full rounded-sm object-cover"
         />
         <div>
-          <p className="kicker">
-            <span className="slashes" />
-            Ets. Joseph Abou Diwan
-          </p>
-          <h2 className="race-title mt-3 text-5xl sm:text-6xl">Since 2006</h2>
+          <p className="eyeline text-[var(--bronze)]">Ets. Joseph Abou Diwan</p>
+          <h2 className="display mt-4 text-5xl sm:text-6xl">
+            Since <em>2006</em>
+          </h2>
           <p className="mt-6 max-w-lg leading-relaxed text-muted-foreground">{s["about"]}</p>
           <Link to="/about" className="text-link mt-7">
             Our story <ArrowUpRight />
@@ -145,10 +146,12 @@ function Home() {
         </div>
       </section>
       {/* Contact strip */}
-      <section className="border-t border-border bg-secondary">
+      <section className="border-t border-border bg-[var(--paper)]">
         <div className="page-width grid gap-8 py-16 sm:grid-cols-2 lg:grid-cols-4">
           <div className="md:col-span-1">
-            <h2 className="race-title text-4xl">Visit the showroom</h2>
+            <h2 className="display text-4xl">
+              Visit the <em>showroom</em>
+            </h2>
             <Link to="/contact" className="text-link mt-4">
               Contact us
               <ArrowUpRight />
@@ -185,6 +188,6 @@ function Home() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

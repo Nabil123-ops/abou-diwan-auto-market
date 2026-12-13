@@ -18,12 +18,13 @@ export function ProductCard({ p }: { p: Product }) {
       <Link
         to="/inventory/$slug"
         params={{ slug: p.slug }}
-        className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-black/10 bg-card transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+        className="group flex h-full min-w-0 flex-col overflow-hidden rounded-md border border-black/10 bg-card transition duration-300 hover:-translate-y-1 hover:shadow-xl"
       >
         <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-secondary">
           {img ? (
             <ListingPhoto
               src={img}
+              alt={p.title}
               onFailure={() => setFailed((prev) => [...prev, img])}
               className="absolute size-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
@@ -49,7 +50,7 @@ export function ProductCard({ p }: { p: Product }) {
             {p.brand}
           </p>
           <h3
-            className="mt-1 font-display text-2xl leading-tight wrap-anywhere lg:text-3xl"
+            className="mt-1 font-medium text-xl tracking-tight leading-tight wrap-anywhere lg:text-2xl"
             dir="auto"
           >
             {p.title}
@@ -57,7 +58,7 @@ export function ProductCard({ p }: { p: Product }) {
           <p className="mt-2 mb-5 text-sm text-muted-foreground">{specs.join("  ·  ")}</p>
           <div className="mt-auto flex items-center justify-between gap-2 border-t pt-4">
             <span className="text-xl font-bold tracking-tight">{formatPrice(p)}</span>
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary transition-colors group-hover:bg-accent group-hover:text-white">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary transition-colors group-hover:bg-ink group-hover:text-white">
               <ArrowUpRight size={18} />
             </span>
           </div>

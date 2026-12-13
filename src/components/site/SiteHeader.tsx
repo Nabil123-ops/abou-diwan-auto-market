@@ -24,7 +24,7 @@ function SearchInventory() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        className="grid size-11 place-items-center transition hover:text-accent"
+        className="grid size-11 place-items-center transition hover:text-[var(--champagne)]"
         aria-label="Search inventory"
       >
         <Search size={21} />
@@ -71,7 +71,7 @@ export function SiteHeader() {
   const { data: s = {} } = useQuery(settingsQuery());
   const chat = whatsappLink(s["whatsapp"], "Hello Ets. Joseph Abou Diwan, I have a question.");
   return (
-    <header className="sticky top-0 z-40 border-b border-white/12 bg-ink/95 text-white backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-white/12 bg-ink/98 text-white backdrop-blur-xl">
       <div className="page-width flex h-17 items-center justify-between gap-3 lg:h-20">
         <Link
           to="/"
@@ -111,7 +111,7 @@ export function SiteHeader() {
               target="_blank"
               rel="noreferrer"
               aria-label="Chat on WhatsApp"
-              className="flex size-10 items-center justify-center gap-2 rounded-full bg-white text-[13px] font-bold text-ink transition hover:bg-accent hover:text-white sm:h-11 sm:w-auto sm:px-5"
+              className="flex size-10 items-center justify-center gap-2 rounded-full border border-white/40 text-[13px] font-semibold text-white transition hover:bg-[var(--champagne)] hover:text-ink sm:h-11 sm:w-auto sm:px-5"
             >
               <WhatsAppIcon className="size-5" />
               <span className="hidden sm:block">WhatsApp</span>

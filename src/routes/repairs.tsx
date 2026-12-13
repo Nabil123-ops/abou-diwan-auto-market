@@ -17,7 +17,7 @@ const SERVICES = [
 ];
 
 export const Route = createFileRoute("/repairs")({
-  head: () => pageHead("/repairs"),
+  head: ({ loaderData }) => pageHead("/repairs", loaderData),
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(settingsQuery()),
   component: Repairs,
 });

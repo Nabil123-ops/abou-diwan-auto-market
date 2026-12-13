@@ -7,7 +7,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { InquiryForm } from "@/components/site/InquiryForm";
 
 export const Route = createFileRoute("/sell")({
-  head: () => pageHead("/sell"),
+  head: ({ loaderData }) => pageHead("/sell", loaderData),
   loader: ({ context: { queryClient } }) => queryClient.ensureQueryData(settingsQuery()),
   component: Sell,
 });

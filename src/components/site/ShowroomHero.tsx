@@ -1,29 +1,32 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 
 const slides = [
   {
     image: "sport",
+    label: "Showroom",
     top: "Find your next",
-    bottom: "Motorcycle",
-    text: "New and used motorcycles, ATVs, accessories and expert repairs in Mansourieh, Lebanon.",
-    action: "Explore inventory",
+    bottom: "motorcycle.",
+    text: "Discover new and used motorcycles in Mansourieh, Lebanon. Compare models, explore the details and arrange a viewing.",
+    action: "Browse inventory",
     to: "/inventory",
   },
   {
     image: "lineup",
+    label: "Trade-in",
     top: "Sell your",
-    bottom: "Motorcycle",
-    text: "Tell us about your bike, its mileage and condition. Our team will get back to you with an offer.",
+    bottom: "motorcycle.",
+    text: "Considering a trade-in or a direct sale? Send us your bike’s year, mileage and condition to start the conversation.",
     action: "Request an offer",
     to: "/sell",
   },
   {
     image: "service",
-    top: "Service &",
-    bottom: "Repairs",
-    text: "From routine maintenance to electrical diagnostics, book a visit to our Mansourieh workshop.",
+    label: "Workshop",
+    top: "Motorcycle",
+    bottom: "service & repair.",
+    text: "Tell our Mansourieh workshop what your bike needs, from an oil change to electrical diagnostics.",
     action: "Book a repair",
     to: "/repairs",
   },
@@ -31,6 +34,7 @@ const slides = [
 
 export function ShowroomHero({ title }: { title: string | undefined }) {
   const [index, setIndex] = useState(0);
+  const start = useRef<number | null>(null);
   const slide = slides[index]!;
   const customTitle =
     index === 0 && title?.trim() && title.trim().toLowerCase() !== "find your next motorcycle.";
@@ -41,7 +45,18 @@ export function ShowroomHero({ title }: { title: string | undefined }) {
     <section
       aria-label="Showroom highlights"
       aria-roledescription="carousel"
-      className="showcase relative isolate overflow-hidden bg-ink text-white"
+      className="showcase relative isolate touch-pan-y touch-pinch-zoom overflow-hidden bg-ink text-white"
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") start.current = e.clientX;
+      }}
+      onPointerCancel={() => {
+        start.current = null;
+      }}
+      onPointerUp={(e) => {
+        if (start.current !== null && Math.abs(e.clientX - start.current) > 55)
+          step(e.clientX < start.current ? 1 : -1);
+        start.current = null;
+      }}
     >
       <div className="hero-art" key={slide.image}>
         <img
@@ -53,66 +68,44 @@ export function ShowroomHero({ title }: { title: string | undefined }) {
       </div>
       <div className="page-width relative flex flex-col">
         <div className="hero-body flex flex-1 flex-col justify-center">
-          <p className="kicker">
-            <span className="slashes" />
-            Since 2006 <span className="size-1 rounded-full bg-white/55" /> Mansourieh, Lebanon
+          <p className="eyeline">
+            Mansourieh, Lebanon <span aria-hidden="true">/</span> Est. 2006
           </p>
           <div aria-live="polite" aria-atomic="true">
             <div className="animate-fade-up" key={slide.to}>
-              <h1 className="race-title hero-heading">
+              <h1 className="hero-heading display">
                 {customTitle ? (
                   title
                 ) : (
                   <>
-                    {slide.top}
-                    <br />
-                    <span>{slide.bottom}</span>
-                    <b className="text-accent">.</b>
+                    {slide.top} <em className="block">{slide.bottom}</em>
                   </>
                 )}
               </h1>
               <p className="hero-description">{slide.text}</p>
             </div>
           </div>
-          <div className="mt-7 flex flex-wrap gap-3 lg:mt-9">
-            <Link to={slide.to} className="action action-red">
+          <div className="mt-7 flex flex-wrap items-center gap-6 lg:mt-9 lg:gap-9">
+            <Link to={slide.to} className="action champagne">
               {slide.action}
               <ArrowRight />
             </Link>
-            <Link to={index === 0 ? "/sell" : "/contact"} className="action action-outline">
+            <Link to={index === 0 ? "/sell" : "/contact"} className="subtle-link">
               {index === 0 ? "Sell your bike" : "Contact us"}
-              <ArrowUpRight />
+              <ArrowUpRight size={17} />
             </Link>
           </div>
         </div>
         <div className="hero-controls flex items-center justify-between">
-          <div className="flex items-center gap-4 text-xs font-semibold tabular-nums">
-            <span>0{index + 1}</span>
-            <div className="flex w-28 items-center gap-1 sm:w-40">
-              {slides.map((s, i) => (
-                <button
-                  key={s.to}
-                  aria-label={s.action}
-                  aria-pressed={index === i}
-                  onClick={() => setIndex(i)}
-                  className="group flex h-11 flex-1 items-center"
-                >
-                  <span
-                    className={`h-0.5 w-full transition-colors ${index === i ? "bg-accent" : "bg-white/35 group-hover:bg-white"}`}
-                  />
-                </button>
-              ))}
-            </div>
-            <span className="text-ink-muted">0{slides.length}</span>
+          <div className="chapters">
+            {slides.map((s, i) => (
+              <button key={s.to} aria-pressed={index === i} onClick={() => setIndex(i)}>
+                <span aria-hidden="true">0{i + 1}</span>
+                {s.label}
+              </button>
+            ))}
           </div>
-          <a
-            href="#categories"
-            className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-2 text-[10px] font-semibold tracking-[.2em] text-white/80 uppercase hover:text-white md:flex"
-          >
-            <ArrowDown size={14} />
-            Scroll to explore
-          </a>
-          <div className="flex gap-2">
+          <div className="flex gap-2 sm:gap-3">
             <button
               className="circle-control"
               onClick={() => step(-1)}

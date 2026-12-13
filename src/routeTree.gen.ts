@@ -14,6 +14,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as RepairsRouteImport } from './routes/repairs'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SellRouteImport } from './routes/sell'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as InventoryIndexRouteImport } from './routes/inventory.index'
@@ -44,6 +45,11 @@ const RepairsRoute = RepairsRouteImport.update({
   path: '/repairs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SellRoute = SellRouteImport.update({
   id: '/sell',
   path: '/sell',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/repairs': typeof RepairsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/inventory/$slug': typeof InventorySlugRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/repairs': typeof RepairsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/inventory/$slug': typeof InventorySlugRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/contact': typeof ContactRoute
   '/repairs': typeof RepairsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sell': typeof SellRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/inventory/$slug': typeof InventorySlugRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contact'
     | '/repairs'
+    | '/robots.txt'
     | '/sell'
     | '/sitemap.xml'
     | '/inventory/$slug'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contact'
     | '/repairs'
+    | '/robots.txt'
     | '/sell'
     | '/sitemap.xml'
     | '/inventory/$slug'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contact'
     | '/repairs'
+    | '/robots.txt'
     | '/sell'
     | '/sitemap.xml'
     | '/inventory/$slug'
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   ContactRoute: typeof ContactRoute
   RepairsRoute: typeof RepairsRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   SellRoute: typeof SellRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   InventorySlugRoute: typeof InventorySlugRoute
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RepairsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sell': {
       id: '/sell'
       path: '/sell'
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   ContactRoute: ContactRoute,
   RepairsRoute: RepairsRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   SellRoute: SellRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   InventorySlugRoute: InventorySlugRoute,

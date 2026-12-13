@@ -8,8 +8,8 @@ const origin = createIsomorphicFn()
 const business = "Ets. Joseph Abou Diwan";
 export const pages = {
   "/": [
-    "Motorcycles in Lebanon | Ets. Joseph Abou Diwan",
-    "Shop new and used motorcycles, scooters and ATVs in Mansourieh, Lebanon. Sell your bike or book workshop service with Ets. Joseph Abou Diwan, established in 2006.",
+    "Motorcycles for Sale & Repair in Lebanon | Abou Diwan",
+    "Browse new and used motorcycles for sale in Mansourieh, Lebanon. Sell your bike, arrange a trade-in or book repairs with Ets. Joseph Abou Diwan.",
     "sport",
   ],
   "/inventory": [
@@ -33,9 +33,9 @@ export const pages = {
     "lineup",
   ],
   "/about": [
-    "Motorcycle Dealer in Mansourieh Since 2006 | Abou Diwan",
+    "About Abou Diwan | Mansourieh Motorcycle Dealer Since 2006",
     "Meet Ets. Joseph Abou Diwan, a motorcycle dealer and workshop in Mansourieh, Lebanon, offering new and used bikes, trade-ins, parts and repairs since 2006.",
-    "service",
+    "lineup",
   ],
 } as const;
 
@@ -48,6 +48,8 @@ function tags(path: string, title: string, description: string, image: string, p
       { title },
       { name: "description", content: description },
       { name: "robots", content: "index,follow,max-image-preview:large" },
+      { property: "og:locale", content: "en_LB" },
+      { name: "twitter:image:alt", content: title },
       { property: "og:site_name", content: business },
       { property: "og:type", content: product ? "product" : "website" },
       { property: "og:title", content: title },
@@ -63,12 +65,46 @@ function tags(path: string, title: string, description: string, image: string, p
   };
 }
 
+const pageTypes = {
+  "/": "WebPage",
+  "/contact": "ContactPage",
+  "/about": "AboutPage",
+  "/inventory": "CollectionPage",
+  "/repairs": "WebPage",
+  "/sell": "WebPage",
+} as const;
+const labels = {
+  "/": "Home",
+  "/inventory": "Inventory",
+  "/contact": "Contact",
+  "/about": "About us",
+  "/sell": "Sell your bike",
+  "/repairs": "Repairs",
+} as const;
+
+function linkedData(data: unknown) {
+  return { type: "application/ld+json", children: JSON.stringify(data).replaceAll("<", "\\u003c") };
+}
+
+function breadcrumbs(base: string, items: [string, string][]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map(([path, name], index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name,
+      item: base + path,
+    })),
+  };
+}
+
 export function pageHead(path: keyof typeof pages, settings?: Settings) {
   const [title, description, image] = pages[path];
-  const head = tags(path, title, description, "/showroom/" + image + ".webp");
   const base = origin();
+  const head = tags(path, title, description, "/showroom/" + image + ".webp");
+  const coordinates = settings?.["maps"]?.match(/[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:&|$)/);
   const dealer = {
-    "@context": "https://schema.org",
     "@type": "MotorcycleDealer",
     "@id": base + "/#dealer",
     name: business,
@@ -85,36 +121,61 @@ export function pageHead(path: keyof typeof pages, settings?: Settings) {
     areaServed: "Lebanon",
     ...(settings?.["phone"] ? { telephone: settings["phone"] } : {}),
     ...(settings?.["maps"] ? { hasMap: settings["maps"] } : {}),
-    sameAs: ["instagram", "tiktok", "facebook"]
-      .map((k) => settings?.[k])
-      .filter((x): x is string => !!x),
+    ...(coordinates
+      ? {
+          geo: {
+            "@type": "GeoCoordinates",
+            latitude: Number(coordinates[1]),
+            longitude: Number(coordinates[2]),
+          },
+        }
+      : {}),
+    sameAs: ["instagram", "tiktok", "facebook"].map((k) => settings?.[k]).filter(Boolean),
   };
-  const data =
-    path === "/" || path === "/contact" || path === "/about"
-      ? dealer
+  const site = {
+    "@type": "WebSite",
+    "@id": base + "/#website",
+    name: business,
+    url: base + "/",
+    publisher: { "@id": dealer["@id"] },
+  };
+  const entity =
+    path === "/sell" || path === "/repairs"
+      ? {
+          "@type": "Service",
+          name:
+            path === "/sell" ? "Motorcycle sales and trade-ins" : "Motorcycle service and repairs",
+          description,
+          url: base + path,
+          areaServed: "Lebanon",
+          provider: { "@id": dealer["@id"] },
+        }
       : path === "/inventory"
-        ? {
-            "@context": "https://schema.org",
-            "@type": "CollectionPage",
-            name: title,
-            description,
-            url: base + path,
-          }
-        : {
-            "@context": "https://schema.org",
-            "@type": "Service",
-            name: title,
-            description,
-            url: base + path,
-            areaServed: "Lebanon",
-            provider: { "@id": dealer["@id"] },
-          };
-  return {
-    ...head,
-    scripts: [
-      { type: "application/ld+json", children: JSON.stringify(data).replaceAll("<", "\\u003c") },
-    ],
+        ? undefined
+        : { "@id": dealer["@id"] };
+  const page = {
+    "@type": pageTypes[path],
+    "@id": base + path + "#page",
+    url: base + path,
+    name: title,
+    description,
+    inLanguage: "en-LB",
+    isPartOf: { "@id": site["@id"] },
+    mainEntity: entity,
   };
+  const scripts = [
+    linkedData({ "@context": "https://schema.org", "@graph": [site, dealer, page] }),
+  ];
+  if (path !== "/")
+    scripts.push(
+      linkedData(
+        breadcrumbs(base, [
+          ["/", "Home"],
+          [path, labels[path]],
+        ]),
+      ),
+    );
+  return { ...head, scripts };
 }
 
 type Listing = {
@@ -129,7 +190,14 @@ type Listing = {
   brand: string | null;
 };
 export function listingHead(item: Listing) {
-  const title = item.title + " for Sale in Lebanon | Abou Diwan";
+  const title =
+    item.title +
+    (item.status === "available"
+      ? " for Sale in Lebanon"
+      : item.status === "sold"
+        ? " – Sold"
+        : " – Reserved") +
+    " | Abou Diwan";
   const description =
     [item.condition, item.year, item.title].filter(Boolean).join(" ") +
     " in Mansourieh, Lebanon. " +
@@ -158,7 +226,7 @@ export function listingHead(item: Listing) {
             availability: "https://schema.org/" + availability,
             itemCondition:
               "https://schema.org/" + (item.condition === "New" ? "NewCondition" : "UsedCondition"),
-            seller: { "@id": origin() + "/#dealer" },
+            seller: { "@type": "MotorcycleDealer", name: business, "@id": origin() + "/#dealer" },
           },
         }
       : {}),
@@ -166,7 +234,14 @@ export function listingHead(item: Listing) {
   return {
     ...head,
     scripts: [
-      { type: "application/ld+json", children: JSON.stringify(data).replaceAll("<", "\\u003c") },
+      linkedData(data),
+      linkedData(
+        breadcrumbs(origin(), [
+          ["/", "Home"],
+          ["/inventory", "Inventory"],
+          [path, item.title],
+        ]),
+      ),
     ],
   };
 }
