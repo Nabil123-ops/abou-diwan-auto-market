@@ -29,27 +29,27 @@ export function SiteFooter() {
           <p className="font-display text-lg tracking-wider text-white">Explore</p>
           <ul className="mt-4 space-y-2 text-sm">
             <li>
-              <Link to="/inventory" className="hover:text-accent">
+              <Link to="/inventory" className="hover:text-[var(--accent-bright)]">
                 Inventory
               </Link>
             </li>
             <li>
-              <Link to="/sell" className="hover:text-accent">
+              <Link to="/sell" className="hover:text-[var(--accent-bright)]">
                 Sell your motorcycle
               </Link>
             </li>
             <li>
-              <Link to="/repairs" className="hover:text-accent">
+              <Link to="/repairs" className="hover:text-[var(--accent-bright)]">
                 Repairs
               </Link>
             </li>
             <li>
-              <Link to="/about" className="hover:text-accent">
+              <Link to="/about" className="hover:text-[var(--accent-bright)]">
                 About us
               </Link>
             </li>
             <li>
-              <Link to="/contact" className="hover:text-accent">
+              <Link to="/contact" className="hover:text-[var(--accent-bright)]">
                 Contact
               </Link>
             </li>
@@ -59,7 +59,10 @@ export function SiteFooter() {
           <p className="font-display text-lg tracking-wider text-white">Visit</p>
           <p className="mt-4 whitespace-pre-line text-sm">{s["hours"]}</p>
           {s["phone"] && (
-            <a href={`tel:${s["phone"]}`} className="mt-3 block text-sm hover:text-accent">
+            <a
+              href={`tel:${s["phone"]}`}
+              className="mt-3 block text-sm hover:text-[var(--accent-bright)]"
+            >
               {s["phone"]}
             </a>
           )}
@@ -68,7 +71,7 @@ export function SiteFooter() {
               href={whatsappLink(s["whatsapp"], "Hello")!}
               target="_blank"
               rel="noreferrer"
-              className="mt-1 block text-sm hover:text-accent"
+              className="mt-1 block text-sm hover:text-[var(--accent-bright)]"
             >
               WhatsApp us
             </a>
@@ -78,7 +81,7 @@ export function SiteFooter() {
               href={s["maps"]}
               target="_blank"
               rel="noreferrer"
-              className="mt-1 block text-sm hover:text-accent"
+              className="mt-1 block text-sm hover:text-[var(--accent-bright)]"
             >
               Get directions
             </a>
