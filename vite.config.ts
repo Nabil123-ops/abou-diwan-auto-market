@@ -21,8 +21,8 @@ const wrangler = {
   name: workerName,
   keep_vars: true,
   vars: { SHOWROOM_STORAGE: "d1" },
-  d1_databases: [{ binding: "DB", database_name: "abou-diwan-showroom", database_id: databaseId }],
-  r2_buckets: [{ binding: "MEDIA", bucket_name: "abou-diwan-media" }],
+  d1_databases: [{ binding: "DB", database_name: "joseph", database_id: databaseId }],
+  r2_buckets: [{ binding: "MEDIA", bucket_name: "joseph" }],
 };
 
 const cloudflare = { nodeCompat: true, wrangler };

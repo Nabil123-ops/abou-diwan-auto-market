@@ -74,12 +74,12 @@ export function remoteTarget() {
     return res;
   };
   const db = "/d1/database/" + database;
-  const bucket = "/r2/buckets/abou-diwan-media";
+  const bucket = "/r2/buckets/joseph";
   const object = (key) => bucket + "/objects/" + key.split("/").map(encodeURIComponent).join("/");
   return {
     async check() {
       const info = await (await call(db)).json();
-      if (info.result?.name !== "abou-diwan-showroom") throw new Error("Unexpected D1 database");
+      if (info.result?.name !== "joseph") throw new Error("Unexpected D1 database");
       const access = await Promise.all(
         ["managed", "custom"].map(
           async (key) => (await (await call(bucket + "/domains/" + key)).json()).result,
