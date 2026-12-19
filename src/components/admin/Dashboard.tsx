@@ -1,4 +1,4 @@
-import { adminRequest } from "@/cloudflare/admin-client";
+import { adminRequest, signOut } from "@/cloudflare/admin-client";
 import { useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +19,6 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/site/Logo";
-import { supabase } from "@/integrations/supabase/client";
 import {
   type Category,
   type Inquiry,
@@ -53,36 +52,46 @@ const date = new Intl.DateTimeFormat("en-GB", {
 });
 
 async function loadWorkspace() {
-  const cloud = await adminRequest<Awaited<ReturnType<typeof previewWorkspace>>>("workspace");
-  return cloud ?? previewWorkspace();
-}
-async function previewWorkspace() {
-  const [products, categories, settings] = await Promise.all([
-    supabase.from("products").select("*").order("updated_at", { ascending: false }),
-    supabase.from("categories").select("*").order("sort_order"),
-    supabase.from("site_settings").select("*"),
-  ]);
-  if (products.error || categories.error || settings.error) throw new Error("Catalog unavailable");
-  const inquiries: Inquiry[] = [];
-  for (let start = 0; ; start += 250) {
-    const batch = await supabase
-      .from("inquiries")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(start, start + 249);
-    if (batch.error) throw batch.error;
-    inquiries.push(...batch.data);
-    if (batch.data.length < 250) break;
-  }
-  return {
-    products: products.data,
-    categories: categories.data,
-    settings: Object.fromEntries(settings.data.map((r) => [r.key, r.value])),
-    inquiries,
-  };
+  return adminRequest<{
+    products: Product[];
+    categories: Category[];
+    settings: Record<string, string>;
+    inquiries: Inquiry[];
+  }>("workspace");
 }
 
+function StaffApprovals() {
+  const pending = useQuery({
+    queryKey: ["staff-approvals"],
+    queryFn: () => adminRequest<{ id: string; email: string; created_at: string }[]>("accounts"),
+    refetchInterval: 60000,
+  });
+  if (!pending.data?.length) return null;
+  return (
+    <section className="rounded-xl border bg-white p-6">
+      <h2 className="race-title text-2xl">Staff approvals</h2>
+      <p className="text-sm text-muted-foreground">Approve only accounts you recognize.</p>
+      {pending.data.map((account) => (
+        <div key={account.id} className="flex items-center justify-between gap-3 border-t py-3">
+          <span className="break-all">{account.email}</span>
+          <Button
+            onClick={async () => {
+              try {
+                await adminRequest("approve", { id: account.id });
+                await pending.refetch();
+                toast.success("Staff access approved.");
+              } catch {
+                toast.error("Could not approve account.");
+              }
+            }}
+          >
+            Approve
+          </Button>
+        </div>
+      ))}
+    </section>
+  );
+}
 function Badge({ value }: { value: string }) {
   return (
     <span
@@ -237,8 +246,11 @@ export function Dashboard({ email, role }: { email: string; role: string }) {
           <button
             className="inline-flex items-center gap-2 text-sm font-semibold hover:text-accent"
             onClick={async () => {
-              const { error } = await supabase.auth.signOut({ scope: "local" });
-              if (error) toast.error("Could not sign out. Please retry.");
+              try {
+                await signOut();
+              } catch {
+                toast.error("Could not sign out. Please retry.");
+              }
             }}
           >
             <LogOut size={16} />
@@ -246,6 +258,7 @@ export function Dashboard({ email, role }: { email: string; role: string }) {
           </button>
         </div>
         <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8 xl:p-10">
+          {role === "admin" && <StaffApprovals />}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="kicker mb-2 text-muted-foreground">

@@ -1,4 +1,5 @@
 import { toJSON } from "seroval";
+import { pbkdf2Sync, randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import { cp, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -17,7 +18,21 @@ try {
       (await t.query("SELECT value FROM showroom_import WHERE name='state'"))[0].value,
       "public-preview",
     );
-    await t.query("UPDATE showroom_import SET value='complete' WHERE name='state'");
+    await t.query("UPDATE showroom_import SET value='cloudflare-live' WHERE name='state'");
+    for (const sql of (await readFile("cloudflare/auth.sql", "utf8")).split(";"))
+      if (sql.trim()) await t.query(sql);
+    const salt = randomBytes(16);
+    await t.query(
+      "INSERT INTO accounts(id,email,salt,password_hash,created_at) VALUES(?,?,?,?,?)",
+      [
+        staff,
+        "test@example.com",
+        salt.toString("hex"),
+        pbkdf2Sync("test-password-123", salt, 100000, 32, "sha256").toString("hex"),
+        new Date().toISOString(),
+      ],
+    );
+
     await t.query("INSERT INTO user_roles(id,user_id,role) VALUES(?,?,'admin')", [
       crypto.randomUUID(),
       staff,
@@ -51,19 +66,13 @@ try {
     d1Persist: dir + "/d1",
     r2Persist: dir + "/r2",
     bindings: { SHOWROOM_STORAGE: "d1" },
-    outboundService: (r) => {
-      if (new URL(r.url).pathname === "/auth/v1/user") {
-        const id = r.headers.get("authorization") === "Bearer test-admin" ? staff : "test-guest";
-        return Response.json({ id });
-      }
-      return new Response("offline", { status: 503 });
-    },
+    outboundService: () => new Response("offline", { status: 503 }),
   });
   try {
     const request = async (path, status = 200, method = "GET", headers = {}, body) => {
       const result = await mf.dispatchFetch("https://showroom.example" + path, {
         method,
-        headers,
+        headers: method === "POST" ? { Origin: "https://showroom.example", ...headers } : headers,
         body,
       });
       console.log(method, path.slice(0, 30), result.status);
@@ -94,7 +103,27 @@ try {
     assert.ok((await image.arrayBuffer()).byteLength > 0);
     await request(photo, 200, "HEAD");
     await request(photo, 304, "GET", { "If-None-Match": image.headers.get("etag") });
-    const auth = { Authorization: "Bearer test-admin" };
+    const login = async (email, password, status = 200) =>
+      request(
+        "/api/showroom/login",
+        status,
+        "POST",
+        { "Content-Type": "application/json" },
+        JSON.stringify({ email, password }),
+      );
+    await login("test@example.com", "invalid", 401);
+    const signed = await login("test@example.com", "test-password-123");
+    const session = signed.headers.get("set-cookie");
+    assert.ok(
+      session.includes("HttpOnly") &&
+        session.includes("Secure") &&
+        session.includes("SameSite=Strict"),
+    );
+    const auth = { Cookie: session.split(";")[0] };
+    await request("/api/showroom/workspace", 403, "POST", {
+      ...auth,
+      Origin: "https://different.example",
+    });
     const post = (op, data, status = 200) =>
       request(
         "/api/showroom/" + op,
@@ -104,7 +133,14 @@ try {
         JSON.stringify(data),
       );
     const workspace = async () => (await post("workspace", {})).json();
-    await request("/api/showroom/workspace", 403, "POST", { Authorization: "Bearer test-guest" });
+    await post("signup", { email: "guest@example.com", password: "guest-password-123" });
+    const guest = await login("guest@example.com", "guest-password-123");
+    const guestCookie = { Cookie: guest.headers.get("set-cookie").split(";")[0] };
+    await request("/api/showroom/workspace", 403, "POST", guestCookie);
+    const pending = await (await post("accounts", {})).json();
+    await post("approve", { id: pending[0].id });
+    await request("/api/showroom/workspace", 200, "POST", guestCookie);
+    await request("/api/showroom/accounts", 403, "POST", guestCookie);
     const draft = (await workspace()).products.find((p) => p.slug === "test-private-draft");
     assert.ok(draft);
     const webp = await readFile("public/showroom/sport.webp");
@@ -166,6 +202,8 @@ try {
     assert.equal(result.settings.hours, "Test hours");
     assert.equal(result.categories.find((c) => c.slug === "test-sample").image_url, uploaded.url);
     assert.equal(result.products.find((p) => p.id === draft.id).images[0], uploaded.url);
+    await post("logout", {});
+    await request("/api/showroom/workspace", 401, "POST", auth);
   } finally {
     await mf.dispose();
   }

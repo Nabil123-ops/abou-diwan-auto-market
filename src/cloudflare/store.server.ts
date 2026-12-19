@@ -9,15 +9,14 @@ export function bindings(): Bindings {
   return (globalThis as typeof globalThis & { __env__?: Bindings }).__env__ ?? {};
 }
 
-export async function activeStore(env = bindings()): Promise<Store | null> {
+export async function activeStore(env = bindings()): Promise<Store> {
   const { DB, MEDIA, SHOWROOM_STORAGE } = env;
-  // Unbound Lovable previews keep using the original service. Never fall back on a D1 error.
-  if (!import.meta.env["SHOWROOM_D1_REQUIRED"] && !SHOWROOM_STORAGE && !DB && !MEDIA) return null;
   if (!DB || !MEDIA || SHOWROOM_STORAGE !== "d1") throw new Error("Incomplete showroom bindings");
   const ready = await DB.prepare(
     "SELECT value FROM showroom_import WHERE name='state'",
   ).first<string>("value");
-  if (ready !== "complete") throw new Error("Showroom migration has not been verified");
+  if (ready !== "cloudflare-live" && ready !== "complete")
+    throw new Error("Showroom migration has not been verified");
   return { DB, MEDIA };
 }
 

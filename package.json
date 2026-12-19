@@ -12,9 +12,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "showroom:import": "node --env-file-if-exists=.env scripts/migrate.mjs",
-    "showroom:smoke": "node scripts/smoke.mjs",
-    "showroom:admin": "node --env-file-if-exists=.env scripts/provision-admin.mjs"
+    "showroom:smoke": "node scripts/smoke.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",

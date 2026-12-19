@@ -20,7 +20,6 @@ import {
   INQUIRY_STATUSES,
   whatsappLink,
 } from "@/lib/site";
-import { supabase } from "@/integrations/supabase/client";
 import { Photos } from "./Photos";
 import { savePhotos, type Photo } from "./media";
 
@@ -31,15 +30,6 @@ function required(value: string | undefined) {
   if (!value) throw new Error("Please complete all required fields.");
   return value;
 }
-function check(error: { code?: string } | null) {
-  if (error)
-    throw new Error(
-      error.code === "23505"
-        ? "That URL name is already taken. Choose another."
-        : "Could not save. Check your access and try again.",
-    );
-}
-
 function Editor({
   title,
   close,
@@ -176,18 +166,7 @@ export function ProductEditor({
           sort_order: Number(d["sort_order"] || 0),
           updated_at: new Date().toISOString(),
         };
-        if (await adminRequest("product", { key: p?.id, version: p?.updated_at, values })) return;
-        const table = supabase.from("products");
-        const { error } = await (
-          p
-            ? table.update(values).eq("id", p.id).eq("updated_at", p.updated_at)
-            : table.insert(values)
-        )
-          .select("id")
-          .single();
-        if (error?.code === "PGRST116")
-          throw new Error("This listing changed. Refresh and review it before saving.");
-        check(error);
+        await adminRequest("product", { key: p?.id, version: p?.updated_at, values });
       }}
     >
       <label>
@@ -308,12 +287,7 @@ export function CategoryEditor({ item: c, close }: Close & { item: Category | nu
           sort_order: Number(d["sort_order"] || 0),
           image_url: (await savePhotos(photos, "categories"))[0] ?? null,
         };
-        if (await adminRequest("category", { key: c?.id, values })) return;
-        const table = supabase.from("categories");
-        const { error } = await (c ? table.update(values).eq("id", c.id) : table.insert(values))
-          .select("id")
-          .single();
-        check(error);
+        await adminRequest("category", { key: c?.id, values });
       }}
     >
       <label>
@@ -347,21 +321,11 @@ export function InquiryEditor({
       title={INQUIRY_KINDS[item.kind] || "Inquiry"}
       close={close}
       save={async (d) => {
-        if (
-          await adminRequest("inquiry", {
-            id: item.id,
-            status: required(d["status"]),
-            staff_notes: d["staff_notes"] || null,
-          })
-        )
-          return;
-        const { error } = await supabase
-          .from("inquiries")
-          .update({ status: required(d["status"]), staff_notes: d["staff_notes"] || null })
-          .eq("id", item.id)
-          .select("id")
-          .single();
-        check(error);
+        await adminRequest("inquiry", {
+          id: item.id,
+          status: required(d["status"]),
+          staff_notes: d["staff_notes"] || null,
+        });
       }}
     >
       <div className="space-y-2 rounded-xl bg-secondary p-5 text-sm wrap-anywhere">
@@ -447,11 +411,7 @@ export function SettingsEditor({ settings, close }: Close & { settings: Settings
           .map(([key]) => ({ key, value: d[key] || "" }))
           .filter((r) => r.value !== (settings[r.key] ?? ""));
         if (rows.length) {
-          if (await adminRequest("settings", rows)) return;
-          const { error } = await supabase
-            .from("site_settings")
-            .upsert(rows, { onConflict: "key" });
-          check(error);
+          await adminRequest("settings", rows);
         }
       }}
     >

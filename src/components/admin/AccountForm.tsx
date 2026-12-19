@@ -1,10 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { getRegistrationMode, registerFirstOwner } from "@/lib/registration.functions";
+import { adminRequest } from "@/cloudflare/admin-client";
 import { Logo } from "@/components/site/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,19 +13,6 @@ export function AccountForm() {
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
-  const checkMode = useServerFn(getRegistrationMode);
-  const setupOwner = useServerFn(registerFirstOwner);
-  const mode = useQuery({
-    queryKey: ["showroom-registration"],
-    queryFn: () => checkMode(),
-    enabled: signup,
-    retry: false,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-  });
-  const owner = mode.data === "owner";
-  const ready = !signup || (!mode.isFetching && !mode.isError && (owner || mode.data === "staff"));
-
   function switchForm(next: boolean, message = "") {
     setSignup(next);
     setShow(false);
@@ -38,7 +22,7 @@ export function AccountForm() {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || !ready) return;
+    if (busy) return;
     const values = new FormData(e.currentTarget);
     const credentials = { email: email.trim(), password: String(values.get("password")) };
     setNotice("");
@@ -49,53 +33,15 @@ export function AccountForm() {
     }
     setBusy(true);
     try {
-      if (!signup) {
-        const result = await supabase.auth.signInWithPassword(credentials);
-        if (result.error)
-          setError("Sign-in failed. Check your email and password or contact the owner.");
-        return;
-      }
-      if (owner) {
-        const result = await setupOwner({
-          data: { ...credentials, code: String(values.get("code")).trim() },
-        });
-        if (result === "created")
-          switchForm(false, "Account created. Sign in to check your showroom access.");
-        else
-          setError(
-            result === "denied"
-              ? "Check your setup code or reload if the owner is already registered."
-              : "Could not create the account. Check the email and password or contact the project owner.",
-          );
-        return;
-      }
-      if ((await checkMode()) !== "staff") {
-        setError("Registration has changed. Reload to try again.");
-        return;
-      }
-      const { data, error: signupError } = await supabase.auth.signUp({
-        ...credentials,
-        options: { emailRedirectTo: new URL("/admin", window.location.origin).href },
-      });
-      if (signupError) {
-        setError(
-          signupError.code === "signup_disabled"
-            ? "Registration is closed. Contact the showroom owner for an account."
-            : signupError.code === "weak_password"
-              ? "Choose a stronger password and try again."
-              : signupError.status === 429
-                ? "Too many attempts. Please wait before trying again."
-                : "Could not sign up. Try signing in if you already have an account, or contact the owner.",
-        );
-        return;
-      }
-      if (!data.session)
+      await adminRequest(signup ? "signup" : "login", credentials);
+      if (signup)
         switchForm(
           false,
-          "Check your inbox for a confirmation link. If you already have an account, sign in. The owner must approve dashboard access.",
+          "Account created. Ask the owner to approve your staff access. No email confirmation is required.",
         );
-    } catch {
-      setError("Could not connect. Please try again.");
+      else window.location.reload();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not connect. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -133,9 +79,7 @@ export function AccountForm() {
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               {!signup
                 ? "Use your authorized showroom account."
-                : owner
-                  ? "Use your private setup code to register the first showroom owner."
-                  : "New accounts need owner approval to access the dashboard."}
+                : "New accounts need owner approval to access the dashboard."}
             </p>
           </div>
           {notice && (
@@ -147,118 +91,86 @@ export function AccountForm() {
               {notice}
             </div>
           )}
-          {ready ? (
-            <form key={signup ? "signup" : "signin"} className="space-y-5" onSubmit={submit}>
+          <form key={signup ? "signup" : "signin"} className="space-y-5" onSubmit={submit}>
+            <label className="block text-sm font-semibold">
+              Email address
+              <Input
+                name="email"
+                required
+                type="email"
+                autoComplete="username"
+                maxLength={255}
+                className="mt-2 h-12"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                readOnly={busy}
+              />
+            </label>
+            <div className="relative">
               <label className="block text-sm font-semibold">
-                Email address
+                Password
                 <Input
-                  name="email"
+                  name="password"
                   required
-                  type="email"
-                  autoComplete="username"
-                  maxLength={255}
-                  className="mt-2 h-12"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  type={show ? "text" : "password"}
+                  autoComplete={signup ? "new-password" : "current-password"}
+                  {...(signup
+                    ? { minLength: 12, maxLength: 128, "aria-describedby": "password-hint" }
+                    : {})}
+                  className="mt-2 h-12 pr-12"
                   readOnly={busy}
                 />
               </label>
-              {owner && signup && (
+              <button
+                type="button"
+                aria-label={show ? "Hide password" : "Show password"}
+                aria-pressed={show}
+                onClick={() => setShow(!show)}
+                className="absolute right-0 bottom-0 grid size-12 place-items-center text-muted-foreground"
+              >
+                {show ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+            {signup && (
+              <>
+                <p className="-mt-3 text-xs text-muted-foreground" id="password-hint">
+                  Use at least 12 characters.
+                </p>
                 <label className="block text-sm font-semibold">
-                  Owner setup code
+                  Confirm password
                   <Input
-                    name="code"
+                    name="confirm"
                     required
-                    type="password"
-                    autoComplete="off"
-                    maxLength={512}
+                    type={show ? "text" : "password"}
+                    autoComplete="new-password"
+                    minLength={12}
+                    maxLength={128}
                     className="mt-2 h-12"
                     readOnly={busy}
                   />
                 </label>
-              )}
-              <div className="relative">
-                <label className="block text-sm font-semibold">
-                  Password
-                  <Input
-                    name="password"
-                    required
-                    type={show ? "text" : "password"}
-                    autoComplete={signup ? "new-password" : "current-password"}
-                    {...(signup
-                      ? { minLength: 12, maxLength: 128, "aria-describedby": "password-hint" }
-                      : {})}
-                    className="mt-2 h-12 pr-12"
-                    readOnly={busy}
-                  />
-                </label>
-                <button
-                  type="button"
-                  aria-label={show ? "Hide password" : "Show password"}
-                  aria-pressed={show}
-                  onClick={() => setShow(!show)}
-                  className="absolute right-0 bottom-0 grid size-12 place-items-center text-muted-foreground"
-                >
-                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              {signup && (
-                <>
-                  <p className="-mt-3 text-xs text-muted-foreground" id="password-hint">
-                    Use at least 12 characters.
-                  </p>
-                  <label className="block text-sm font-semibold">
-                    Confirm password
-                    <Input
-                      name="confirm"
-                      required
-                      type={show ? "text" : "password"}
-                      autoComplete="new-password"
-                      minLength={12}
-                      maxLength={128}
-                      className="mt-2 h-12"
-                      readOnly={busy}
-                    />
-                  </label>
-                </>
-              )}
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-              <Button
-                type="submit"
-                className="h-13 w-full bg-accent font-semibold hover:bg-ink"
-                disabled={busy}
-              >
-                {busy
-                  ? signup
-                    ? "Creating account…"
-                    : "Signing in…"
-                  : signup
-                    ? "Create account"
-                    : "Sign in"}
-                {busy ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
-              </Button>
-            </form>
-          ) : mode.isFetching ? (
-            <p role="status" className="flex items-center gap-2 py-6 text-sm">
-              <LoaderCircle className="animate-spin" size={18} />
-              Checking registration…
-            </p>
-          ) : (
-            <div className="rounded-lg bg-secondary p-5 text-sm leading-relaxed">
-              <p role="alert">
-                {mode.data === "unconfigured"
-                  ? "The first owner must set a private setup code in Lovable Cloud before signing up."
-                  : "Registration is unavailable. Try again or contact the showroom owner."}
+              </>
+            )}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
               </p>
-              <Button className="mt-4" variant="outline" onClick={() => mode.refetch()}>
-                Try again
-              </Button>
-            </div>
-          )}
+            )}
+            <Button
+              type="submit"
+              className="h-13 w-full bg-accent font-semibold hover:bg-ink"
+              disabled={busy}
+            >
+              {busy
+                ? signup
+                  ? "Creating account…"
+                  : "Signing in…"
+                : signup
+                  ? "Create account"
+                  : "Sign in"}
+              {busy ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
+            </Button>
+          </form>
           <div className="border-t pt-4 text-center text-sm text-muted-foreground">
             {signup ? "Already registered?" : "New to the team?"}{" "}
             <button

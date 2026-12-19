@@ -6,24 +6,63 @@ import {
   readProduct,
 } from "@/cloudflare/catalog.functions";
 import { queryOptions } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
 
 export { listingImageUrl, listingPhotos };
-export type Product = Database["public"]["Tables"]["products"]["Row"];
-export type Category = Database["public"]["Tables"]["categories"]["Row"];
-export type Inquiry = Database["public"]["Tables"]["inquiries"]["Row"];
+export type Product = {
+  brand: string | null;
+  category_id: string | null;
+  condition: string;
+  created_at: string;
+  description: string | null;
+  engine_cc: string | null;
+  featured: boolean;
+  fuel_type: string | null;
+  id: string;
+  images: string[];
+  mileage_km: number | null;
+  model: string | null;
+  price: number | null;
+  price_on_request: boolean;
+  slug: string;
+  sort_order: number;
+  source_url: string | null;
+  status: string;
+  stock_number: string | null;
+  title: string;
+  transmission: string | null;
+  updated_at: string;
+  vehicle_type: string | null;
+  year: number | null;
+};
+export type Category = {
+  created_at: string;
+  description: string | null;
+  id: string;
+  image_url: string | null;
+  name: string;
+  slug: string;
+  sort_order: number;
+};
+export type Inquiry = {
+  created_at: string;
+  details: Record<string, unknown>;
+  email: string | null;
+  id: string;
+  kind: string;
+  message: string | null;
+  name: string;
+  phone: string;
+  product_id: string | null;
+  staff_notes: string | null;
+  status: string;
+};
 export type Settings = Record<string, string>;
 
 export const settingsQuery = () =>
   queryOptions({
     queryKey: ["settings"],
     queryFn: async (): Promise<Settings> => {
-      const cloud = await readSettings();
-      if (cloud) return cloud;
-      const { data, error } = await supabase.from("site_settings").select("key,value");
-      if (error) throw error;
-      return Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+      return readSettings();
     },
     staleTime: 60_000,
   });
@@ -32,11 +71,7 @@ export const categoriesQuery = () =>
   queryOptions({
     queryKey: ["categories"],
     queryFn: async (): Promise<Category[]> => {
-      const cloud = await readCategories();
-      if (cloud) return cloud;
-      const { data, error } = await supabase.from("categories").select("*").order("sort_order");
-      if (error) throw error;
-      return data ?? [];
+      return readCategories();
     },
     staleTime: 60_000,
   });
@@ -45,16 +80,7 @@ export const productsQuery = () =>
   queryOptions({
     queryKey: ["products"],
     queryFn: async (): Promise<Product[]> => {
-      const cloud = await readProducts();
-      if (cloud) return cloud;
-      const { data, error } = await supabase
-        .from("products")
-        .select("*")
-        .neq("status", "draft")
-        .order("sort_order")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
+      return readProducts();
     },
     staleTime: 30_000,
   });
@@ -63,16 +89,7 @@ export const productQuery = (slug: string) =>
   queryOptions({
     queryKey: ["product", slug],
     queryFn: async (): Promise<Product | null> => {
-      const cloud = await readProduct({ data: slug });
-      if (cloud) return cloud.item;
-      const { data, error } = await supabase
-        .from("products")
-        .select("*")
-        .eq("slug", slug)
-        .neq("status", "draft")
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return (await readProduct({ data: slug })).item;
     },
   });
 

@@ -10,8 +10,8 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 // Supply the verified database UUID only on the Cloudflare production build.
-const databaseId = process.env["SHOWROOM_D1_ID"];
-const workerName = process.env["SHOWROOM_WORKER_NAME"];
+const databaseId = process.env["SHOWROOM_D1_ID"] ?? "f1bcac85-c2bb-419d-9504-42ba995153c0";
+const workerName = process.env["SHOWROOM_WORKER_NAME"] ?? "abou-diwan-auto-market";
 if (
   (databaseId || workerName) &&
   (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(databaseId ?? "") || !workerName)

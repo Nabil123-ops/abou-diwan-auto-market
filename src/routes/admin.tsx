@@ -1,9 +1,8 @@
-import { adminRequest } from "@/cloudflare/admin-client";
+import { adminRequest, signOut, type Account } from "@/cloudflare/admin-client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, LockKeyhole, LoaderCircle } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { Dashboard } from "@/components/admin/Dashboard";
 import { Button } from "@/components/ui/button";
 import { AccountForm } from "@/components/admin/AccountForm";
@@ -34,10 +33,17 @@ function Loading() {
 function Admin() {
   const [id, setId] = useState<string | null>();
   useEffect(() => {
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => setId(session?.user.id ?? null));
-    return () => subscription.unsubscribe();
+    let cancelled = false;
+    adminRequest<{ account: Account | null }>("session")
+      .then(({ account }) => {
+        if (!cancelled) setId(account?.id ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setId(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
   if (id === undefined) return <Loading />;
   return id ? <PrivateSession key={id} id={id} /> : <AccountForm />;
@@ -61,21 +67,9 @@ function AccessGate({ id }: { id: string }) {
     queryKey: ["access", id],
     refetchInterval: 60000,
     queryFn: async () => {
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
-      if (error || user?.id !== id) throw new Error("Unable to verify this session.");
-      const cloud = await adminRequest<{ role: "admin" | "staff" | null }>("access");
-      if (cloud) return cloud.role ? { email: user.email ?? "Showroom", role: cloud.role } : null;
-      const roles = await supabase.from("user_roles").select("role").eq("user_id", user.id);
-      if (roles.error) throw roles.error;
-      const role = roles.data.some((r) => r.role === "admin")
-        ? "admin"
-        : roles.data.some((r) => r.role === "staff")
-          ? "staff"
-          : null;
-      return role ? { email: user.email ?? "Showroom", role } : null;
+      const account = await adminRequest<Account>("access");
+      if (account.id !== id) throw new Error("Session changed");
+      return account.role ? { email: account.email, role: account.role } : null;
     },
   });
   if (access.isPending) return <Loading />;
@@ -93,7 +87,7 @@ function AccessGate({ id }: { id: string }) {
               : "Ask the owner to approve your account. Once they assign a staff or admin role, choose Retry."}
           </p>
           <Button onClick={() => access.refetch()}>Retry</Button>{" "}
-          <Button variant="outline" onClick={() => supabase.auth.signOut({ scope: "local" })}>
+          <Button variant="outline" onClick={() => signOut()}>
             Sign out
           </Button>
         </section>

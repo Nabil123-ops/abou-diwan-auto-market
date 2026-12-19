@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
+import { accountFor, authentication } from "./auth.server";
 import { activeStore, roleFor, workspace, type Store } from "./store.server";
 
 const id = z.string().uuid();
@@ -242,19 +242,48 @@ export async function staffOperation(
 export async function showroomApi(request: Request, path: string) {
   try {
     const store = await activeStore();
-    if (path.startsWith("/media/"))
-      return store ? await servePhoto(request, store, path) : reject(404);
+    if (path.startsWith("/media/")) return await servePhoto(request, store, path);
     if (request.method !== "POST") return reject(405);
-    if (!store)
-      return new Response(null, {
-        status: 204,
-        headers: { "X-Showroom-Store": "preview", "Cache-Control": "no-store" },
-      });
-    const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
-    if (!token) return reject(401);
-    const { data, error } = await supabase.auth.getUser(token);
-    if (error || !data.user) return reject(401);
-    return await staffOperation(request, store, path.slice("/api/showroom/".length), data.user.id);
+    if (request.headers.get("Origin") !== new URL(request.url).origin) return reject(403);
+    const operation = path.slice("/api/showroom/".length);
+    if (["login", "signup", "session", "logout"].includes(operation)) {
+      const payload = await readBounded(request, 4096);
+      return payload
+        ? await authentication(
+            request,
+            store.DB,
+            operation,
+            JSON.parse(new TextDecoder().decode(payload)),
+          )
+        : reject(413);
+    }
+    const account = await accountFor(request, store.DB);
+    if (!account) return reject(401);
+    if (operation === "access")
+      return reply({ role: account.role, email: account.email, id: account.id });
+    if (operation === "accounts" || operation === "approve") {
+      if (account.role !== "admin") return reject(403);
+      if (operation === "accounts")
+        return reply(
+          (
+            await store.DB.prepare(
+              "SELECT a.id,a.email,a.created_at FROM accounts a WHERE NOT EXISTS(SELECT 1 FROM user_roles r WHERE r.user_id=a.id) ORDER BY a.created_at",
+            ).all()
+          ).results,
+        );
+      const body = await readBounded(request, 4096);
+      if (!body) return reject(413);
+      const target = z
+        .object({ id: z.string().uuid() })
+        .parse(JSON.parse(new TextDecoder().decode(body)));
+      await store.DB.prepare(
+        "INSERT INTO user_roles(id,user_id,role) SELECT ?,id,'staff' FROM accounts WHERE id=? ON CONFLICT(user_id,role) DO NOTHING",
+      )
+        .bind(crypto.randomUUID(), target.id)
+        .run();
+      return reply({ ok: true });
+    }
+    return await staffOperation(request, store, operation, account.id);
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) return reject(400);
     if (error instanceof Error && error.message.includes("UNIQUE constraint failed"))
