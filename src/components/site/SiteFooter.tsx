@@ -13,7 +13,7 @@ export function SiteFooter() {
           <div className="flex items-center gap-4">
             <Logo className="h-16 w-16" />
             <div>
-              <p className="race-title text-2xl">Ets. Joseph Abou Diwan</p>
+              <p className="race-title text-2xl">ETS Joseph Abou Diwan</p>
               <p className="text-[10px] uppercase tracking-[0.2em] text-ink-muted">
                 Sales · Trade-ins · Repairs
               </p>
@@ -89,7 +89,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-metal px-6 py-6 text-center text-xs text-ink-muted">
-        © {new Date().getFullYear()} Ets. Joseph Abou Diwan{" "}
+        © {new Date().getFullYear()} ETS Joseph Abou Diwan{" "}
         <Link className="ml-3 hover:text-white" to="/admin">
           Staff sign-in
         </Link>

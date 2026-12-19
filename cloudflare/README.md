@@ -11,3 +11,7 @@ Use `npm run build` followed by the existing Workers Builds deployment. Apply sc
 ## Photo CDN
 
 Masters remain at their immutable original R2 keys. Optimized 640px WebP previews use the separate `preview/<folder>-<original-name>.webp` keys. The Worker selects previews with `?preview=640` and falls back to the master if a preview does not exist. Cache keys are normalized and the Cloudflare Cache API is used for successful GET responses, avoiding repeated storage reads at the edge. Existing original files stay unchanged. New uploads retain up to 2560px resolution with high-quality WebP encoding and automatically generate previews. The full-screen gallery uses the master. No paid image transformation service is required.
+
+## Branded Google search visibility
+
+The canonical production hostname is set in `src/lib/site-identity.ts`. For a future custom domain, configure `VITE_SHOWROOM_CANONICAL_ORIGIN` at build time and update the official business profiles to use the same address. In Google Search Console, create a URL-prefix property for the primary website, verify ownership with the provided HTML file in `public/` or set the build variable `VITE_GOOGLE_SITE_VERIFICATION` to the provided meta tag content, then submit `/sitemap.xml` and request inspection of the homepage. Verification and indexing are controlled by Google and cannot guarantee search ranking.

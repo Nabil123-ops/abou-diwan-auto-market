@@ -69,19 +69,19 @@ function SearchInventory() {
 
 export function SiteHeader() {
   const { data: s = {} } = useQuery(settingsQuery());
-  const chat = whatsappLink(s["whatsapp"], "Hello Ets. Joseph Abou Diwan, I have a question.");
+  const chat = whatsappLink(s["whatsapp"], "Hello ETS Joseph Abou Diwan, I have a question.");
   return (
     <header className="sticky top-0 z-40 border-b border-white/12 bg-ink/98 text-white backdrop-blur-xl">
       <div className="page-width flex h-17 items-center justify-between gap-3 lg:h-20">
         <Link
           to="/"
           className="flex items-center gap-2.5 sm:gap-3"
-          aria-label="Ets. Joseph Abou Diwan home"
+          aria-label="ETS Joseph Abou Diwan home"
         >
           <Logo className="size-10 shrink-0 lg:size-13" />
           <span className="whitespace-nowrap">
             <span className="block text-[9px] font-bold tracking-[.27em] text-ink-muted uppercase lg:text-[10px]">
-              Ets. Joseph
+              ETS Joseph
             </span>
             <span className="race-title block text-[23px] leading-none lg:text-[28px]">
               Abou Diwan

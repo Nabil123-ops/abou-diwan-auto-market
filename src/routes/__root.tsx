@@ -81,8 +81,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#101012" },
-      { name: "author", content: "Ets. Joseph Abou Diwan" },
-      { title: "Motorcycles in Lebanon | Ets. Joseph Abou Diwan" },
+      { name: "author", content: "ETS Joseph Abou Diwan" },
+      ...(import.meta.env["VITE_GOOGLE_SITE_VERIFICATION"]
+        ? [
+            {
+              name: "google-site-verification",
+              content: import.meta.env["VITE_GOOGLE_SITE_VERIFICATION"],
+            },
+          ]
+        : []),
+      { title: "ETS Joseph Abou Diwan | Motorcycles in Mansourieh, Lebanon" },
     ],
     links: [
       {

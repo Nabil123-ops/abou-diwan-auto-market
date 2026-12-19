@@ -1,40 +1,36 @@
-import { createIsomorphicFn } from "@tanstack/react-start";
-import { getRequestUrl } from "@tanstack/react-start/server";
+import { businessName as business, businessAliases, canonicalOrigin } from "./site-identity";
 import type { Settings } from "./site";
 
-const origin = createIsomorphicFn()
-  .server(() => getRequestUrl().origin)
-  .client(() => window.location.origin);
-const business = "Ets. Joseph Abou Diwan";
+const origin = () => canonicalOrigin;
 export const pages = {
   "/": [
-    "Motorcycles for Sale & Repair in Lebanon | Abou Diwan",
-    "Browse new and used motorcycles for sale in Mansourieh, Lebanon. Sell your bike, arrange a trade-in or book repairs with Ets. Joseph Abou Diwan.",
+    "ETS Joseph Abou Diwan | Motorcycles in Mansourieh, Lebanon",
+    "Official website of ETS Joseph Abou Diwan in Mansourieh, Lebanon. Shop new and used motorcycles, scooters and ATVs, find spare parts or book motorcycle repairs.",
     "sport",
   ],
   "/inventory": [
-    "New & Used Motorcycles for Sale in Lebanon | Abou Diwan",
+    "Motorcycles for Sale in Lebanon | ETS Joseph Abou Diwan",
     "Compare motorcycles, scooters and ATVs for sale in Mansourieh, Lebanon. Filter by brand, price and condition, view photos and request a showroom visit.",
     "lineup",
   ],
   "/sell": [
-    "Sell Your Motorcycle in Lebanon | Abou Diwan, Mansourieh",
+    "Sell Your Motorcycle in Lebanon | ETS Joseph Abou Diwan",
     "Get an offer for your motorcycle in Lebanon. Share the make, model, year and mileage with our Mansourieh team and arrange an inspection or trade-in.",
     "lineup",
   ],
   "/repairs": [
-    "Motorcycle Repairs in Mansourieh, Lebanon | Abou Diwan",
-    "Book motorcycle repairs and servicing in Mansourieh, Metn. Request diagnostics, oil changes, brake service, tires or electrical repairs with Ets. Joseph Abou Diwan.",
+    "Motorcycle Repairs in Mansourieh | ETS Joseph Abou Diwan",
+    "Book motorcycle repairs and servicing in Mansourieh, Metn. Request diagnostics, oil changes, brake service, tires or electrical repairs with ETS Joseph Abou Diwan.",
     "service",
   ],
   "/contact": [
-    "Contact Abou Diwan | Mansourieh Motorcycle Showroom, Lebanon",
-    "Call or WhatsApp Ets. Joseph Abou Diwan in Mansourieh, Lebanon. Find showroom hours and directions, ask about a bike or arrange a workshop visit.",
+    "Contact ETS Joseph Abou Diwan | Mansourieh, Lebanon",
+    "Call or WhatsApp ETS Joseph Abou Diwan in Mansourieh, Lebanon. Find showroom hours and directions, ask about a bike or arrange a workshop visit.",
     "lineup",
   ],
   "/about": [
-    "About Abou Diwan | Mansourieh Motorcycle Dealer Since 2006",
-    "Meet Ets. Joseph Abou Diwan, a motorcycle dealer and workshop in Mansourieh, Lebanon, offering new and used bikes, trade-ins, parts and repairs since 2006.",
+    "About ETS Joseph Abou Diwan | Mansourieh Motorcycle Dealer",
+    "Meet ETS Joseph Abou Diwan, a motorcycle dealer and workshop in Mansourieh, Lebanon, offering new and used bikes, trade-ins, parts and repairs since 2006.",
     "lineup",
   ],
 } as const;
@@ -108,8 +104,17 @@ export function pageHead(path: keyof typeof pages, settings?: Settings) {
     "@type": "MotorcycleDealer",
     "@id": base + "/#dealer",
     name: business,
+    alternateName: businessAliases,
     url: base + "/",
     foundingDate: "2006",
+    description: pages["/"][1],
+    knowsAbout: [
+      "Motorcycle sales",
+      "Scooters",
+      "ATVs",
+      "Motorcycle spare parts",
+      "Motorcycle service and repair",
+    ],
     image: base + "/showroom/lineup.webp",
     logo: base + "/favicon.png",
     address: {
@@ -136,6 +141,7 @@ export function pageHead(path: keyof typeof pages, settings?: Settings) {
     "@type": "WebSite",
     "@id": base + "/#website",
     name: business,
+    alternateName: businessAliases,
     url: base + "/",
     publisher: { "@id": dealer["@id"] },
   };
@@ -197,12 +203,12 @@ export function listingHead(item: Listing) {
       : item.status === "sold"
         ? " – Sold"
         : " – Reserved") +
-    " | Abou Diwan";
+    " | ETS Joseph Abou Diwan";
   const description =
     [item.condition, item.year, item.title].filter(Boolean).join(" ") +
     " in Mansourieh, Lebanon. " +
     item.price +
-    ". View photos and specifications or contact Ets. Joseph Abou Diwan about availability.";
+    ". View photos and specifications or contact ETS Joseph Abou Diwan about availability.";
   const path = "/inventory/" + encodeURIComponent(item.slug);
   const head = tags(path, title, description, item.image || "/showroom/lineup.webp", true);
   const url = origin() + path;

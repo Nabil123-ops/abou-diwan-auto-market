@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { pageHead, listingHead, pages } from "@/lib/seo";
 
-vi.mock("@tanstack/react-start/server", () => ({ getRequestUrl: () => new URL(location.href) }));
+import { canonicalOrigin } from "@/lib/site-identity";
 
 describe("Search metadata", () => {
   it("provides unique public titles and descriptions with local social previews", () => {
@@ -12,16 +12,30 @@ describe("Search metadata", () => {
       const [title, description] = pages[path];
       expect(head.meta).toContainEqual({ title });
       expect(head.meta).toContainEqual({ name: "description", content: description });
-      expect(head.links).toContainEqual({ rel: "canonical", href: location.origin + path });
+      expect(head.links).toContainEqual({ rel: "canonical", href: canonicalOrigin + path });
       expect(head.meta).toContainEqual({
         property: "og:image",
-        content: location.origin + "/showroom/" + pages[path][2] + ".webp",
+        content: canonicalOrigin + "/showroom/" + pages[path][2] + ".webp",
       });
       titles.add(title);
       descriptions.add(description);
     }
     expect(titles.size).toBe(Object.keys(pages).length);
     expect(descriptions.size).toBe(titles.size);
+  });
+  it("identifies the official business and both branded search variations", () => {
+    const head = pageHead("/");
+    const graph = JSON.parse(head.scripts[0]!.children)["@graph"];
+    expect(pages["/"][0]).toMatch(/^ETS Joseph Abou Diwan/);
+    for (const node of [graph[0], graph[1]]) {
+      expect(node.name).toBe("ETS Joseph Abou Diwan");
+      expect(node.alternateName).toContain("Joseph Abou Diwan");
+      expect(node.url).toBe(canonicalOrigin + "/");
+    }
+    expect(head.meta).toContainEqual({
+      property: "og:site_name",
+      content: "ETS Joseph Abou Diwan",
+    });
   });
   it("uses the configured location and phone on the contact page", () => {
     const head = pageHead("/contact", {
@@ -39,7 +53,7 @@ describe("Search metadata", () => {
       mainEntity: { "@id": graph[1]["@id"] },
     });
     expect(JSON.parse(head.scripts[1]!.children).itemListElement[1].item).toBe(
-      location.origin + "/contact",
+      canonicalOrigin + "/contact",
     );
   });
   it("marks sold bikes correctly and escapes listing content in JSON-LD", () => {

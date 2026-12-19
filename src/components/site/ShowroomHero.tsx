@@ -6,9 +6,9 @@ const slides = [
   {
     image: "sport",
     label: "Showroom",
-    top: "Find your next",
-    bottom: "motorcycle.",
-    text: "Discover new and used motorcycles in Mansourieh, Lebanon. Compare models, explore the details and arrange a viewing.",
+    top: "ETS Joseph",
+    bottom: "Abou Diwan",
+    text: "Find your next motorcycle at the showroom in Mansourieh, Lebanon. Explore new and used bikes, compare models and arrange a viewing.",
     action: "Browse inventory",
     to: "/inventory",
   },
@@ -69,6 +69,11 @@ export function ShowroomHero({ title }: { title: string | undefined }) {
       <div className="page-width relative flex flex-col">
         <div className="hero-body flex flex-1 flex-col justify-center">
           <p className="eyeline">
+            {customTitle && (
+              <>
+                ETS Joseph Abou Diwan <span aria-hidden="true">/</span>{" "}
+              </>
+            )}
             Mansourieh, Lebanon <span aria-hidden="true">/</span> Est. 2006
           </p>
           <div aria-live="polite" aria-atomic="true">

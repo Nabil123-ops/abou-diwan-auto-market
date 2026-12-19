@@ -23,7 +23,7 @@ function About() {
         <div className="page-width animate-fade-up">
           <p className="eyeline">About us · Mansourieh, Lebanon</p>
           <h1 className="display feature-title">
-            Ets. Joseph <em className="block">Abou Diwan</em>
+            ETS Joseph <em className="block">Abou Diwan</em>
           </h1>
           <p className="feature-copy">
             A motorcycle showroom and workshop in Mansourieh, serving riders across Lebanon since

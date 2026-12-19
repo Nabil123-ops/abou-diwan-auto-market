@@ -1,11 +1,14 @@
+import { canonicalOrigin } from "@/lib/site-identity";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/robots.txt")({
   server: {
     handlers: {
-      GET: ({ request }) =>
+      GET: () =>
         new Response(
-          "User-agent: *\nAllow: /\n\nSitemap: " + new URL("/sitemap.xml", request.url).href + "\n",
+          "User-agent: *\nAllow: /\nDisallow: /api/showroom/\n\nSitemap: " +
+            canonicalOrigin +
+            "/sitemap.xml\n",
           {
             headers: {
               "Content-Type": "text/plain; charset=utf-8",
