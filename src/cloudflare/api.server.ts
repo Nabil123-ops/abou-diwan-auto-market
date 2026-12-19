@@ -1,0 +1,264 @@
+import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
+import { activeStore, roleFor, workspace, type Store } from "./store.server";
+
+const id = z.string().uuid();
+const text = z.string().max(2000).nullable();
+const slug = z
+  .string()
+  .min(1)
+  .max(250)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+const mediaPath = /^\/media\/(products|categories|import)\/[a-zA-Z0-9_-]{1,128}\.(webp|png|jpe?g)$/;
+const photo = z.string().regex(mediaPath);
+const number = z.number().int().nonnegative().nullable();
+const productSchema = z.object({
+  title: z.string().min(1).max(160),
+  slug,
+  brand: text,
+  model: text,
+  year: number,
+  category_id: id.nullable(),
+  images: z.array(photo).max(150),
+  price: z.number().nonnegative().nullable(),
+  price_on_request: z.boolean(),
+  mileage_km: number,
+  condition: z.string().min(1).max(80),
+  status: z.enum(["draft", "available", "sold", "reserved"]),
+  featured: z.boolean(),
+  fuel_type: text,
+  engine_cc: text,
+  vehicle_type: text,
+  transmission: text,
+  stock_number: text,
+  description: z.string().max(30000).nullable(),
+  sort_order: z.number().int(),
+});
+const categorySchema = z.object({
+  name: z.string().min(1).max(80),
+  slug,
+  description: text,
+  sort_order: z.number().int(),
+  image_url: photo.nullable(),
+});
+const settingsSchema = z
+  .array(
+    z
+      .object({
+        key: z.enum([
+          "phone",
+          "whatsapp",
+          "address",
+          "hours",
+          "maps",
+          "instagram",
+          "tiktok",
+          "facebook",
+          "hero_title",
+          "about",
+          "story",
+        ]),
+        value: z.string().max(10000),
+      })
+      .refine(
+        ({ key, value }) =>
+          !value ||
+          !["maps", "instagram", "tiktok", "facebook"].includes(key) ||
+          /^https:\/\//i.test(value),
+      ),
+  )
+  .min(1)
+  .max(11);
+const inquirySchema = z.object({
+  id,
+  status: z.enum(["new", "in_progress", "offer_sent", "confirmed", "closed"]),
+  staff_notes: z.string().max(20000).nullable(),
+});
+
+function reply(data: unknown, status = 200) {
+  return Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
+}
+const reject = (status: number) => reply({ ok: false }, status);
+
+// Workers may stream uploads without forwarding a Content-Length header.
+async function readBounded(request: Request, max: number) {
+  if (!request.body || Number(request.headers.get("content-length")) > max) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+}
+async function upload(request: Request, store: Store, folder: string) {
+  const max = 12 * 1024 * 1024;
+  const b = await readBounded(request, max);
+  if (!b) return reject(413);
+  const signature = (offset: number, ...expected: number[]) =>
+    expected.every((byte, i) => b[offset + i] === byte);
+  const ext = signature(0, 137, 80, 78, 71, 13, 10, 26, 10)
+    ? "png"
+    : signature(0, 82, 73, 70, 70) && signature(8, 87, 69, 66, 80)
+      ? "webp"
+      : null;
+  if (!ext || request.headers.get("content-type") !== "image/" + ext) return reject(415);
+  const key = folder + "/" + crypto.randomUUID() + "." + ext;
+  await store.MEDIA.put(key, b, {
+    httpMetadata: {
+      contentType: "image/" + ext,
+      cacheControl: "public, max-age=31536000, immutable",
+    },
+  });
+  return reply({ url: "/media/" + key });
+}
+
+export async function servePhoto(request: Request, store: Store, path: string) {
+  if (!mediaPath.test(path) || !["GET", "HEAD"].includes(request.method)) return reject(404);
+  const key = path.slice("/media/".length);
+  const obj = request.method === "HEAD" ? await store.MEDIA.head(key) : await store.MEDIA.get(key);
+  if (!obj) return reject(404);
+  const headers = new Headers({
+    "Content-Type": path.endsWith(".webp")
+      ? "image/webp"
+      : path.endsWith(".png")
+        ? "image/png"
+        : "image/jpeg",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "public, max-age=31536000, immutable",
+    ETag: obj.httpEtag,
+  });
+  if (request.headers.get("if-none-match") === obj.httpEtag)
+    return new Response(null, { status: 304, headers });
+  headers.set("Content-Length", String(obj.size));
+  return new Response("body" in obj ? (obj.body as ReadableStream) : null, { headers });
+}
+
+// Only validated fields are used to construct column names. All values are bound.
+async function saveItem(
+  db: Store["DB"],
+  table: "products" | "categories",
+  fields: Record<string, string | number | null>,
+  key?: string,
+  version?: string,
+) {
+  const columns = Object.keys(fields);
+  const values = Object.values(fields);
+  const now = new Date().toISOString();
+  const stmt = key
+    ? db
+        .prepare(
+          `UPDATE ${table} SET ${columns.map((k) => k + "=?").join(",")} WHERE id=?${table === "products" ? " AND updated_at=?" : ""}`,
+        )
+        .bind(...values, key, ...(table === "products" ? [version!] : []))
+    : db
+        .prepare(
+          `INSERT INTO ${table} (id,created_at,${columns.join(",")}) VALUES(?,?,${columns.map(() => "?").join(",")})`,
+        )
+        .bind(crypto.randomUUID(), now, ...values);
+  const result = await stmt.run();
+  return result.meta.changes === 1 ? reply({ ok: true }) : reject(409);
+}
+
+export async function staffOperation(
+  request: Request,
+  store: Store,
+  operation: string,
+  userId: string,
+) {
+  const role = await roleFor(store.DB, userId);
+  if (operation === "access") return reply({ role });
+  if (role !== "staff" && role !== "admin") return reject(403);
+  if (operation === "workspace") return reply(await workspace(store.DB));
+  if (operation === "upload/products" || operation === "upload/categories")
+    return upload(request, store, operation.slice(7));
+  const payload = await readBounded(request, 256 * 1024);
+  if (!payload) return reject(413);
+  const input = JSON.parse(new TextDecoder().decode(payload));
+  const db = store.DB;
+  switch (operation) {
+    case "product": {
+      const { key, version, values } = z
+        .object({ key: id.optional(), version: z.string().optional(), values: productSchema })
+        .refine((d) => !d.key || !!d.version)
+        .parse(input);
+      return saveItem(
+        db,
+        "products",
+        {
+          ...values,
+          images: JSON.stringify(values.images),
+          featured: Number(values.featured),
+          price_on_request: Number(values.price_on_request),
+          updated_at: new Date().toISOString(),
+        },
+        key,
+        version,
+      );
+    }
+    case "category": {
+      const { key, values } = z.object({ key: id.optional(), values: categorySchema }).parse(input);
+      return saveItem(db, "categories", values, key);
+    }
+    case "settings": {
+      const rows = settingsSchema.parse(input);
+      await db.batch(
+        rows.map(({ key, value }) =>
+          db
+            .prepare(
+              "INSERT INTO site_settings(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            )
+            .bind(key, value),
+        ),
+      );
+      return reply({ ok: true });
+    }
+    case "inquiry": {
+      const data = inquirySchema.parse(input);
+      const result = await db
+        .prepare("UPDATE inquiries SET status=?,staff_notes=? WHERE id=?")
+        .bind(data.status, data.staff_notes, data.id)
+        .run();
+      return result.meta.changes === 1 ? reply({ ok: true }) : reject(404);
+    }
+    default:
+      return reject(404);
+  }
+}
+
+export async function showroomApi(request: Request, path: string) {
+  try {
+    const store = await activeStore();
+    if (path.startsWith("/media/"))
+      return store ? await servePhoto(request, store, path) : reject(404);
+    if (request.method !== "POST") return reject(405);
+    if (!store)
+      return new Response(null, {
+        status: 204,
+        headers: { "X-Showroom-Store": "preview", "Cache-Control": "no-store" },
+      });
+    const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+    if (!token) return reject(401);
+    const { data, error } = await supabase.auth.getUser(token);
+    if (error || !data.user) return reject(401);
+    return await staffOperation(request, store, path.slice("/api/showroom/".length), data.user.id);
+  } catch (error) {
+    if (error instanceof z.ZodError || error instanceof SyntaxError) return reject(400);
+    if (error instanceof Error && error.message.includes("UNIQUE constraint failed"))
+      return reject(409);
+    return reject(503);
+  }
+}

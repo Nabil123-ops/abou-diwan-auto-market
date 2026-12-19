@@ -1,3 +1,4 @@
+import { adminRequest } from "@/cloudflare/admin-client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -65,6 +66,8 @@ function AccessGate({ id }: { id: string }) {
         error,
       } = await supabase.auth.getUser();
       if (error || user?.id !== id) throw new Error("Unable to verify this session.");
+      const cloud = await adminRequest<{ role: "admin" | "staff" | null }>("access");
+      if (cloud) return cloud.role ? { email: user.email ?? "Showroom", role: cloud.role } : null;
       const roles = await supabase.from("user_roles").select("role").eq("user_id", user.id);
       if (roles.error) throw roles.error;
       const role = roles.data.some((r) => r.role === "admin")

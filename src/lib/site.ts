@@ -1,7 +1,15 @@
+import { listingImageUrl, listingPhotos } from "./listing-images";
+import {
+  readProducts,
+  readCategories,
+  readSettings,
+  readProduct,
+} from "@/cloudflare/catalog.functions";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
+export { listingImageUrl, listingPhotos };
 export type Product = Database["public"]["Tables"]["products"]["Row"];
 export type Category = Database["public"]["Tables"]["categories"]["Row"];
 export type Inquiry = Database["public"]["Tables"]["inquiries"]["Row"];
@@ -11,6 +19,8 @@ export const settingsQuery = () =>
   queryOptions({
     queryKey: ["settings"],
     queryFn: async (): Promise<Settings> => {
+      const cloud = await readSettings();
+      if (cloud) return cloud;
       const { data, error } = await supabase.from("site_settings").select("key,value");
       if (error) throw error;
       return Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
@@ -22,6 +32,8 @@ export const categoriesQuery = () =>
   queryOptions({
     queryKey: ["categories"],
     queryFn: async (): Promise<Category[]> => {
+      const cloud = await readCategories();
+      if (cloud) return cloud;
       const { data, error } = await supabase.from("categories").select("*").order("sort_order");
       if (error) throw error;
       return data ?? [];
@@ -33,6 +45,8 @@ export const productsQuery = () =>
   queryOptions({
     queryKey: ["products"],
     queryFn: async (): Promise<Product[]> => {
+      const cloud = await readProducts();
+      if (cloud) return cloud;
       const { data, error } = await supabase
         .from("products")
         .select("*")
@@ -49,6 +63,8 @@ export const productQuery = (slug: string) =>
   queryOptions({
     queryKey: ["product", slug],
     queryFn: async (): Promise<Product | null> => {
+      const cloud = await readProduct({ data: slug });
+      if (cloud) return cloud.item;
       const { data, error } = await supabase
         .from("products")
         .select("*")
@@ -113,31 +129,6 @@ export const INQUIRY_STATUSES = [
   "confirmed",
   "closed",
 ] as const;
-
-// OLX also publishes WebP thumbnails for these IDs. Some JPEG variants return 403.
-export function listingImageUrl(src: string) {
-  return src.replace(
-    /^(https:\/\/images-prod\.olx-dubizzle\.com\/thumbnails\/\d+-800x600)\.jpeg$/,
-    "$1.webp",
-  );
-}
-
-// Some OLX galleries were imported with the last photo (often the dash)
-// first. Restore the sequence for those galleries only, without mutating data.
-export function listingPhotos(images: string[]) {
-  const [first, ...rest] = images;
-  if (!first || !rest.length) return images;
-  const id = (src: string) =>
-    Number(
-      src.match(/^https:\/\/images-prod\.olx-dubizzle\.com\/thumbnails\/(\d+)-800x600\.jpeg$/)?.[1],
-    );
-  const firstId = id(first);
-  // The cover can be out of sequence, followed by the remaining shots in order.
-  const ids = rest.map(id);
-  const wrapped = ids.every((value, i) => value < firstId && (i < 2 || value > ids[i - 1]!));
-  if (!wrapped || (ids.length > 1 && ids[0]! >= ids.at(-1)!)) return images;
-  return [...rest, first];
-}
 
 const covers: Record<string, string> = {
   "new-motorcycles": "/showroom/new-motorcycles.webp",

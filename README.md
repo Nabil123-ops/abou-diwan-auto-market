@@ -24,3 +24,7 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Cloudflare
+
+See the [Worker, D1 and R2 migration guide](cloudflare/README.md) for local tests and production deployment.

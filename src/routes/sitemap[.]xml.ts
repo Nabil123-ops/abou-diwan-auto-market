@@ -7,10 +7,18 @@ export const Route = createFileRoute("/sitemap.xml")({
     handlers: {
       GET: async ({ request }) => {
         const base = new URL(request.url).origin;
-        const { data, error } = await supabase
-          .from("products")
-          .select("slug")
-          .neq("status", "draft");
+        const { activeStore } = await import("@/cloudflare/store.server");
+        const store = await activeStore();
+        const { data, error } = store
+          ? {
+              data: (
+                await store.DB.prepare(
+                  "SELECT slug FROM products WHERE status IN ('available','reserved','sold')",
+                ).all<{ slug: string }>()
+              ).results,
+              error: null,
+            }
+          : await supabase.from("products").select("slug").neq("status", "draft");
         if (error)
           return new Response("Sitemap temporarily unavailable", {
             status: 503,

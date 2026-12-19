@@ -21,6 +21,12 @@ export type InquiryInput = z.infer<typeof schema>;
 export const submitInquiry = createServerFn({ method: "POST" })
   .validator((d: unknown) => schema.parse(d))
   .handler(async ({ data }) => {
+    const { activeStore, createInquiry } = await import("@/cloudflare/store.server");
+    const store = await activeStore();
+    if (store) {
+      await createInquiry(store.DB, data);
+      return { ok: true };
+    }
     const url = process.env["SUPABASE_URL"];
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("Backend not configured");

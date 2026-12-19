@@ -1,3 +1,4 @@
+import { adminRequest } from "@/cloudflare/admin-client";
 import { useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -52,6 +53,10 @@ const date = new Intl.DateTimeFormat("en-GB", {
 });
 
 async function loadWorkspace() {
+  const cloud = await adminRequest<Awaited<ReturnType<typeof previewWorkspace>>>("workspace");
+  return cloud ?? previewWorkspace();
+}
+async function previewWorkspace() {
   const [products, categories, settings] = await Promise.all([
     supabase.from("products").select("*").order("updated_at", { ascending: false }),
     supabase.from("categories").select("*").order("sort_order"),

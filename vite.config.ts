@@ -9,7 +9,26 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Supply the verified database UUID only on the Cloudflare production build.
+const databaseId = process.env["SHOWROOM_D1_ID"];
+const workerName = process.env["SHOWROOM_WORKER_NAME"];
+if (
+  (databaseId || workerName) &&
+  (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(databaseId ?? "") || !workerName)
+)
+  throw new Error("Set SHOWROOM_WORKER_NAME and a valid SHOWROOM_D1_ID together");
+const wrangler = {
+  name: workerName,
+  keep_vars: true,
+  vars: { SHOWROOM_STORAGE: "d1" },
+  d1_databases: [{ binding: "DB", database_name: "abou-diwan-showroom", database_id: databaseId }],
+  r2_buckets: [{ binding: "MEDIA", bucket_name: "abou-diwan-media" }],
+};
+
+const cloudflare = { nodeCompat: true, wrangler };
 export default defineConfig({
+  ...(databaseId ? { nitro: { preset: "cloudflare-module", cloudflare } } : {}),
+  vite: { define: { "import.meta.env.SHOWROOM_D1_REQUIRED": JSON.stringify(!!databaseId) } },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

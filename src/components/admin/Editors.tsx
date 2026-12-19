@@ -1,3 +1,4 @@
+import { adminRequest } from "@/cloudflare/admin-client";
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -175,6 +176,7 @@ export function ProductEditor({
           sort_order: Number(d["sort_order"] || 0),
           updated_at: new Date().toISOString(),
         };
+        if (await adminRequest("product", { key: p?.id, version: p?.updated_at, values })) return;
         const table = supabase.from("products");
         const { error } = await (
           p
@@ -306,6 +308,7 @@ export function CategoryEditor({ item: c, close }: Close & { item: Category | nu
           sort_order: Number(d["sort_order"] || 0),
           image_url: (await savePhotos(photos, "categories"))[0] ?? null,
         };
+        if (await adminRequest("category", { key: c?.id, values })) return;
         const table = supabase.from("categories");
         const { error } = await (c ? table.update(values).eq("id", c.id) : table.insert(values))
           .select("id")
@@ -344,6 +347,14 @@ export function InquiryEditor({
       title={INQUIRY_KINDS[item.kind] || "Inquiry"}
       close={close}
       save={async (d) => {
+        if (
+          await adminRequest("inquiry", {
+            id: item.id,
+            status: required(d["status"]),
+            staff_notes: d["staff_notes"] || null,
+          })
+        )
+          return;
         const { error } = await supabase
           .from("inquiries")
           .update({ status: required(d["status"]), staff_notes: d["staff_notes"] || null })
@@ -436,6 +447,7 @@ export function SettingsEditor({ settings, close }: Close & { settings: Settings
           .map(([key]) => ({ key, value: d[key] || "" }))
           .filter((r) => r.value !== (settings[r.key] ?? ""));
         if (rows.length) {
+          if (await adminRequest("settings", rows)) return;
           const { error } = await supabase
             .from("site_settings")
             .upsert(rows, { onConflict: "key" });

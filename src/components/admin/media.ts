@@ -1,3 +1,4 @@
+import { adminRequest } from "@/cloudflare/admin-client";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Photo = { src: string; file?: File; stored?: string };
@@ -41,6 +42,12 @@ export async function savePhotos(photos: Photo[], folder: "categories" | "produc
       const blob = await optimize(photo.file).catch(() => {
         throw new Error("Cannot read this image. Try another JPG, PNG or WebP.");
       });
+      const uploaded = await adminRequest<{ url: string }>("upload/" + folder, blob);
+      if (uploaded) {
+        photo.stored = uploaded.url;
+        urls.push(uploaded.url);
+        continue;
+      }
       const path =
         folder + "/" + crypto.randomUUID() + (blob.type === "image/webp" ? ".webp" : ".png");
       const media = supabase.storage.from("media");
