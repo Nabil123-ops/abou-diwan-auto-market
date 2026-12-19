@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { InventoryFinder } from "@/components/site/InventoryFinder";
 import { ShowroomHero } from "@/components/site/ShowroomHero";
 import { categoryCover, categoriesQuery, productsQuery, settingsQuery } from "@/lib/site";
+import { previewImageUrl } from "@/lib/listing-images";
 import { ProductCard } from "@/components/site/ProductCard";
 import { SocialLinks } from "@/components/site/SocialLinks";
 export const Route = createFileRoute("/")({
@@ -54,7 +55,18 @@ function Home() {
                 search={{ category: c.slug }}
                 className="category-tile group"
               >
-                <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                <img
+                  src={previewImageUrl(img)}
+                  srcSet={
+                    previewImageUrl(img) !== img
+                      ? `${previewImageUrl(img)} 1x, ${img} 2x`
+                      : undefined
+                  }
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                />
                 <ArrowUpRight className="absolute top-4 right-4 size-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
                 <div className="relative">
                   <h3 className="text-[clamp(1.1rem,1.45vw,1.6rem)] font-medium tracking-tight leading-tight">

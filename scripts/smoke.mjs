@@ -102,6 +102,11 @@ try {
     const image = await request(photo);
     assert.ok((await image.arrayBuffer()).byteLength > 0);
     await request(photo, 200, "HEAD");
+    const fallback = await request(photo + "?preview=640");
+    assert.equal(fallback.headers.get("X-Showroom-Image"), "original");
+    assert.equal(fallback.headers.get("Cache-Control"), "public, max-age=300");
+    await request("/media/preview/private.webp", 404);
+
     await request(photo, 304, "GET", { "If-None-Match": image.headers.get("etag") });
     const login = async (email, password, status = 200) =>
       request(
@@ -154,6 +159,20 @@ try {
       )
     ).json();
     assert.ok(webp.equals(Buffer.from(await (await request(uploaded.url)).arrayBuffer())));
+    const previewPath = "/api/showroom/preview/" + uploaded.url.slice(7);
+    await request(previewPath, 401, "POST", { "Content-Type": "image/webp" }, webp);
+    await request(previewPath, 200, "POST", { ...auth, "Content-Type": "image/webp" }, webp);
+    const thumbnail = await request(uploaded.url + "?preview=640");
+    assert.equal(thumbnail.headers.get("X-Showroom-Image"), "preview-640");
+    assert.equal(thumbnail.headers.get("Content-Type"), "image/webp");
+    assert.ok(webp.equals(Buffer.from(await thumbnail.arrayBuffer())));
+    const cached = await request(uploaded.url + "?unused=1&preview=640");
+    assert.equal(cached.headers.get("X-Showroom-Image"), "preview-640");
+    assert.ok(webp.equals(Buffer.from(await cached.arrayBuffer())));
+    await request(uploaded.url + "?preview=640", 304, "GET", {
+      "If-None-Match": thumbnail.headers.get("etag"),
+    });
+
     const edit = {
       key: draft.id,
       version: draft.updated_at,

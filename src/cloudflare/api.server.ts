@@ -126,25 +126,66 @@ async function upload(request: Request, store: Store, folder: string) {
   return reply({ url: "/media/" + key });
 }
 
-export async function servePhoto(request: Request, store: Store, path: string) {
+// Only two normalized image variants are cacheable; arbitrary query strings cannot
+// fragment the edge cache. Originals remain immutable and are never overwritten.
+const previewKey = (key: string) => "preview/" + key.replaceAll("/", "-") + ".webp";
+type EdgeCache = {
+  match(request: Request): Promise<Response | undefined>;
+  put(request: Request, response: Response): Promise<void>;
+};
+function photoResponse(request: Request, response: Response, state: string) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Showroom-Cache", state);
+  if (request.headers.get("if-none-match") === headers.get("etag")) {
+    headers.delete("Content-Length");
+    return new Response(null, { status: 304, headers });
+  }
+  return new Response(request.method === "HEAD" ? null : response.body, {
+    status: response.status,
+    headers,
+  });
+}
+export async function servePhoto(request: Request, path: string) {
   if (!mediaPath.test(path) || !["GET", "HEAD"].includes(request.method)) return reject(404);
+  const url = new URL(request.url);
+  const preview = url.searchParams.get("preview") === "640";
+  url.search = preview ? "?preview=640" : "";
+  const cacheKey = new Request(url.toString());
+  const edge = (globalThis.caches as unknown as { default?: EdgeCache } | undefined)?.default;
+  const hit = await edge?.match(cacheKey).catch(() => undefined);
+  if (hit) return photoResponse(request, hit, "HIT");
+  const store = await activeStore();
   const key = path.slice("/media/".length);
-  const obj = request.method === "HEAD" ? await store.MEDIA.head(key) : await store.MEDIA.get(key);
+  const read = (k: string) =>
+    request.method === "HEAD" ? store.MEDIA.head(k) : store.MEDIA.get(k);
+  let obj = preview ? await read(previewKey(key)) : null;
+  const derived = !!obj;
+  if (!obj) obj = await read(key);
   if (!obj) return reject(404);
   const headers = new Headers({
-    "Content-Type": path.endsWith(".webp")
-      ? "image/webp"
-      : path.endsWith(".png")
-        ? "image/png"
-        : "image/jpeg",
+    "Content-Type":
+      derived || path.endsWith(".webp")
+        ? "image/webp"
+        : path.endsWith(".png")
+          ? "image/png"
+          : "image/jpeg",
     "X-Content-Type-Options": "nosniff",
-    "Cache-Control": "public, max-age=31536000, immutable",
+    "Cache-Control":
+      preview && !derived ? "public, max-age=300" : "public, max-age=31536000, immutable",
     ETag: obj.httpEtag,
+    "Content-Length": String(obj.size),
+    "X-Showroom-Image": derived ? "preview-640" : "original",
   });
-  if (request.headers.get("if-none-match") === obj.httpEtag)
-    return new Response(null, { status: 304, headers });
-  headers.set("Content-Length", String(obj.size));
-  return new Response("body" in obj ? (obj.body as ReadableStream) : null, { headers });
+  const response = new Response("body" in obj ? (obj.body as ReadableStream) : null, { headers });
+  // Cache full GET responses only. A missing preview uses the master briefly
+  // and is not cached at the edge, so newly uploaded variants take effect.
+  if (edge && request.method === "GET" && (!preview || derived)) {
+    const write = edge.put(cacheKey, response.clone()).catch(() => {});
+    const extended = request as Request & { waitUntil?: (task: Promise<unknown>) => void };
+    if (extended.waitUntil) extended.waitUntil(write);
+    else await write;
+  }
+  return photoResponse(request, response, "MISS");
 }
 
 // Only validated fields are used to construct column names. All values are bound.
@@ -183,6 +224,34 @@ export async function staffOperation(
   if (operation === "access") return reply({ role });
   if (role !== "staff" && role !== "admin") return reject(403);
   if (operation === "workspace") return reply(await workspace(store.DB));
+  if (operation.startsWith("preview/")) {
+    const source = "/media/" + operation.slice("preview/".length);
+    if (
+      !mediaPath.test(source) ||
+      (!source.startsWith("/media/products/") && !source.startsWith("/media/categories/"))
+    )
+      return reject(400);
+    const key = source.slice(7);
+    if (!(await store.MEDIA.head(key))) return reject(404);
+    const variant = previewKey(key);
+    if (await store.MEDIA.head(variant)) return reply({ ok: true });
+    const bytes = await readBounded(request, 1024 * 1024);
+    if (
+      !bytes ||
+      request.headers.get("Content-Type") !== "image/webp" ||
+      new TextDecoder().decode(bytes.slice(0, 4)) !== "RIFF" ||
+      new TextDecoder().decode(bytes.slice(8, 12)) !== "WEBP"
+    )
+      return reject(415);
+    await store.MEDIA.put(variant, bytes, {
+      httpMetadata: {
+        contentType: "image/webp",
+        cacheControl: "public, max-age=31536000, immutable",
+      },
+      onlyIf: { etagDoesNotMatch: "*" },
+    });
+    return reply({ ok: true });
+  }
   if (operation === "upload/products" || operation === "upload/categories")
     return upload(request, store, operation.slice(7));
   const payload = await readBounded(request, 256 * 1024);
@@ -241,8 +310,8 @@ export async function staffOperation(
 
 export async function showroomApi(request: Request, path: string) {
   try {
+    if (path.startsWith("/media/")) return await servePhoto(request, path);
     const store = await activeStore();
-    if (path.startsWith("/media/")) return await servePhoto(request, store, path);
     if (request.method !== "POST") return reject(405);
     if (request.headers.get("Origin") !== new URL(request.url).origin) return reject(403);
     const operation = path.slice("/api/showroom/".length);

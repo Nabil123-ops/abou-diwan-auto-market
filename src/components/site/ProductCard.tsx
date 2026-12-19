@@ -20,13 +20,14 @@ export function ProductCard({ p }: { p: Product }) {
         params={{ slug: p.slug }}
         className="group flex h-full min-w-0 flex-col overflow-hidden rounded-md border border-black/10 bg-card transition duration-300 hover:-translate-y-1 hover:shadow-xl"
       >
-        <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-secondary">
+        <div className="relative grid aspect-[4/3] place-items-center overflow-hidden photo-stage">
           {img ? (
             <ListingPhoto
               src={img}
+              mode="adaptive"
               alt={p.title}
               onFailure={() => setFailed((prev) => [...prev, img])}
-              className="absolute size-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="absolute size-full object-contain p-1 transition-transform duration-500 motion-safe:group-hover:scale-[1.015]"
             />
           ) : (
             <PhotoUnavailable />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listingImageUrl, listingPhotos } from "@/lib/site";
+import { listingImageUrl, listingPhotos, previewImageUrl } from "@/lib/listing-images";
 
 const photo = (id: number) => `https://images-prod.olx-dubizzle.com/thumbnails/${id}-800x600.jpeg`;
 describe("Listing images", () => {
@@ -7,6 +7,17 @@ describe("Listing images", () => {
     expect(listingImageUrl(photo(12))).toBe(photo(12).replace(".jpeg", ".webp"));
     const own = "https://example.com/12-800x600.jpeg";
     expect(listingImageUrl(own)).toBe(own);
+  });
+  it("uses a bounded same-origin preview only for R2 catalog photos", () => {
+    expect(previewImageUrl("/media/import/photo.jpeg")).toBe(
+      "/media/import/photo.jpeg?preview=640",
+    );
+    expect(previewImageUrl("/media/products/new.webp")).toBe(
+      "/media/products/new.webp?preview=640",
+    );
+    expect(previewImageUrl("/showroom/lineup.webp")).toBe("/showroom/lineup.webp");
+    expect(previewImageUrl("https://example.com/photo.jpg")).toBe("https://example.com/photo.jpg");
+    expect(previewImageUrl("/media/preview/private.webp")).toBe("/media/preview/private.webp");
   });
   it("restores wrapped imports without mutating the listing", () => {
     const original = [photo(3), photo(1), photo(2)];

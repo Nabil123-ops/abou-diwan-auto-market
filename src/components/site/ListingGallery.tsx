@@ -21,7 +21,7 @@ export function ListingGallery({ photos, title }: { photos: string[]; title: str
     <div className="min-w-0">
       <Dialog>
         <DialogTrigger
-          className="group relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-xl bg-secondary"
+          className="group relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-xl photo-stage"
           aria-label="Open full-screen gallery"
         >
           <ListingPhoto
@@ -29,7 +29,7 @@ export function ListingGallery({ photos, title }: { photos: string[]; title: str
             alt={title}
             lazy={false}
             onFailure={() => exclude(current)}
-            className="size-full object-contain"
+            className="size-full object-contain p-2 sm:p-3"
           />
           <span className="absolute right-4 bottom-4 flex items-center gap-3 rounded-full bg-black/75 px-4 py-2 text-xs font-semibold text-white">
             <Expand size={16} />
@@ -86,12 +86,13 @@ export function ListingGallery({ photos, title }: { photos: string[]; title: str
               onClick={() => setSelected(url)}
               aria-label={`Photo ${i + 1}`}
               aria-pressed={url === current}
-              className="aspect-square w-full overflow-hidden bg-secondary rounded-md border-2 border-transparent opacity-70 transition hover:opacity-100 aria-pressed:border-accent aria-pressed:opacity-100"
+              className="aspect-square w-full overflow-hidden photo-stage rounded-md border-2 border-transparent opacity-70 transition hover:opacity-100 aria-pressed:border-accent aria-pressed:opacity-100"
             >
               <ListingPhoto
                 src={url}
+                mode="preview"
                 onFailure={() => exclude(url)}
-                className="size-full object-cover"
+                className="size-full object-contain"
               />
             </button>
           ))}

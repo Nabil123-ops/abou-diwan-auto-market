@@ -22,3 +22,10 @@ export function listingPhotos(images: string[]) {
   if (!wrapped || (ids.length > 1 && ids[0]! >= ids.at(-1)!)) return images;
   return [...rest, first];
 }
+
+// Same-origin lightweight R2 variants. The Worker falls back to the master when absent.
+export function previewImageUrl(src: string) {
+  return /^\/media\/(products|categories|import)\/[a-zA-Z0-9_-]+\.(webp|png|jpe?g)$/.test(src)
+    ? src + "?preview=640"
+    : src;
+}

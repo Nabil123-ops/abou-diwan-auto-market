@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
-import { listingImageUrl } from "@/lib/site";
+import { listingImageUrl, previewImageUrl } from "@/lib/listing-images";
 
 export function PhotoUnavailable() {
   return (
@@ -19,25 +19,34 @@ export function ListingPhoto({
   className,
   lazy = true,
   onFailure,
+  mode = "original",
 }: {
   src: string;
   alt?: string;
   className: string;
   lazy?: boolean;
+  mode?: "original" | "preview" | "adaptive";
   onFailure: () => void;
 }) {
   const [failed, setFailed] = useState<string>();
   const preferred = listingImageUrl(src);
-  const url = failed === preferred ? src : preferred;
+  const preview = previewImageUrl(preferred);
+  const variant = mode !== "original" && preview !== preferred && failed !== preview;
+  const url = variant ? preview : failed === preferred ? src : preferred;
+  const srcSet = mode === "adaptive" && variant ? `${preview} 1x, ${preferred} 2x` : undefined;
   return (
     <img
       src={url}
+      srcSet={srcSet}
+      decoding="async"
+      fetchPriority={lazy ? "auto" : "high"}
       alt={alt}
       loading={lazy ? "lazy" : "eager"}
       referrerPolicy="no-referrer"
       className={className}
       onError={() => {
-        if (url !== src) setFailed(url);
+        if (variant) setFailed(preview);
+        else if (url !== src) setFailed(url);
         else onFailure();
       }}
     />
